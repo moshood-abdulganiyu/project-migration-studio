@@ -15,7 +15,7 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/auth", "/workspace"])("preserves the migrated %s route", (path) => {
+  it.each(["/auth", "/workspace", "/seeker/dashboard", "/employer/dashboard", "/admin/dashboard"])("preserves the migrated %s route", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
     const matches = router.matchRoutes(path);
