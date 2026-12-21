@@ -1,0 +1,86 @@
+[
+  {
+    "capability": "SmartRecruit public landing page and responsive visual design",
+    "source": "src/App.tsx and src/styles.css",
+    "outcome": "migrated",
+    "status": "verified",
+    "next_action": "None; desktop and mobile browser checks passed."
+  },
+  {
+    "capability": "Job seeker and employer registration, login, logout, session restoration and password reset",
+    "source": "src/App.tsx and src/lib/supabase.ts",
+    "outcome": "migrated_to_lovable_cloud",
+    "status": "implemented_live_email_verification_pending",
+    "next_action": "Exercise email confirmation, live sign-in and emailed password recovery with a real test inbox; UI variations and validation are verified."
+  },
+  {
+    "capability": "Authenticated role-aware workspace route",
+    "source": "src/App.tsx workspace route",
+    "outcome": "migrated",
+    "status": "signed_out_guard_verified_authenticated_view_pending",
+    "next_action": "Verify the job seeker, employer and administrator views after a confirmed test account is available."
+  },
+  {
+    "capability": "Application database schema and role onboarding trigger",
+    "source": "supabase/migrations/20261216000000_initial_schema.sql",
+    "outcome": "migrated",
+    "status": "verified",
+    "next_action": "None; all 21 source tables plus the server-only legacy identity map, enums, indexes and triggers were applied."
+  },
+  {
+    "capability": "Row-level authorization and protected administrator-managed fields",
+    "source": "Initial schema RLS policies and protection triggers",
+    "outcome": "migrated",
+    "status": "schema_verified_cross_user_runtime_check_pending",
+    "next_action": "Verify owner, employer and administrator behavior with confirmed test accounts; policy consolidation preserved the source rules."
+  },
+  {
+    "capability": "Existing application records",
+    "source": "No record export included in archive",
+    "outcome": "migrate",
+    "status": "pending_export",
+    "next_action": "Import sanitized CSV or JSON exports of application tables after they are supplied."
+  },
+  {
+    "capability": "Existing authentication identities and original user ID mapping",
+    "source": "No user export included in archive",
+    "outcome": "migrate",
+    "status": "pending_export",
+    "next_action": "Import original user IDs, email addresses, profiles, roles and memberships after a sanitized export is supplied."
+  },
+  {
+    "capability": "First-login email verification and new password setup for imported users",
+    "source": "Supabase Auth accounts in the original project",
+    "outcome": "migrate",
+    "status": "pending_export",
+    "next_action": "Implement and verify server-controlled linking after an unambiguous exported identity is available; old passwords and sessions will not carry over."
+  },
+  {
+    "capability": "Private resume storage objects and access policies",
+    "source": "Initial schema resumes bucket and storage policies",
+    "outcome": "migrated_schema_files_pending",
+    "status": "bucket_and_policies_verified_file_bytes_pending",
+    "next_action": "Import original resume files and metadata when supplied; the private 5 MB PDF/DOCX bucket and five storage policies are active."
+  },
+  {
+    "capability": "External providers and public endpoints",
+    "source": "Code and configuration inspection",
+    "outcome": "replaced_database_and_auth_only",
+    "status": "verified",
+    "next_action": "None; no Stripe, email, analytics, AI, webhooks, schedules or custom public API endpoints were detected."
+  },
+  {
+    "capability": "Required public client configuration",
+    "source": "VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY",
+    "outcome": "replaced",
+    "status": "verified",
+    "next_action": "None; generated Lovable Cloud public client configuration is connected."
+  },
+  {
+    "capability": "Production cutover and verification",
+    "source": "Whole application",
+    "outcome": "code_migration_complete",
+    "status": "build_routes_and_ui_verified_data_and_live_auth_pending",
+    "next_action": "Import existing data and complete live account verification before calling the full migration complete."
+  }
+]

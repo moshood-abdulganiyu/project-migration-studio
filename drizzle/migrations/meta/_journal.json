@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797859410427,
+      "tag": "0000_migrate_smartrecruit_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797859439460,
+      "tag": "0001_consolidate_smartrecruit_access_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797859719551,
+      "tag": "0002_restrict_smartrecruit_trigger_functions",
+      "breakpoints": true
+    }
+  ]
+}

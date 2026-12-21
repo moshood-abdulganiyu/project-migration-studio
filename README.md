@@ -1,29 +1,35 @@
-# Welcome to your Lovable project
+# SmartRecruit
 
-This project was built with [Lovable](https://lovable.dev).
+A responsive recruitment platform with explainable matching, job seeker and employer accounts, and a privacy-focused recruitment data foundation.
 
-## Build with Lovable
+## Migrated application
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+- Public landing page at `/`
+- Job seeker and employer registration, login and password recovery at `/auth`
+- Authenticated, role-aware account page at `/workspace`
+- Lovable Cloud email authentication, recruitment tables, row-level access rules and private resume storage
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+Existing records and users from the original project are not included yet. Their migration remains pending until sanitized exports are supplied.
 
 ## Development
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+Use Node.js 20+ and Bun:
 
 ```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+bun install
+bun run dev
 ```
 
-## Built with
+Lovable Cloud's public browser configuration is stored in `.env`. No service-role key or database password is needed in application code.
 
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
+## Validation
+
+```sh
+bun run test
+```
+
+The editor's build check validates the production build and TypeScript. Account creation requires email confirmation. Verify sign-up, email confirmation, sign-in, password recovery and role-specific access before production cutover.
+
+## Data and storage
+
+The Lovable Cloud schema contains profiles, separate user roles, seeker details, companies, jobs, applications, matching, interviews, notifications, reports and audit records. Private resumes accept PDF and DOCX files up to 5 MB. Existing users must verify their email and choose a new password when their imported identity is linked; old passwords and sessions do not carry over.
