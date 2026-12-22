@@ -5,7 +5,7 @@
 - [x] Seed and verify 60 Nigerian-market skills and 120 synonyms.
 - [x] Create three confirmed role-based test accounts using the user's approved Gmail aliases.
 - [x] Verify real sign-in, role access, redirects, refresh, mobile layout and sign-out in the running app.
-- [ ] Align dashboards to the Drive designs when folder access is provided (connection skipped).
+- [x] Align the three dashboard shells to the shared Drive design direction; future tools remain marked “Soon.”
 
 - [x] Recreate SmartRecruit's landing, authentication and workspace pages.
 - [x] Move the recruitment schema, authorization policies and private resume storage to Lovable Cloud.
