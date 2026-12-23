@@ -7,6 +7,8 @@ A responsive recruitment platform with explainable matching, job seeker and empl
 - Public landing page at `/`
 - Job seeker and employer registration, login and password recovery at `/auth`
 - Authenticated, role-aware account page at `/workspace`
+- Job seeker profile at `/seeker/profile`, including private CV upload, optional AI extraction, and review-before-save profile editing
+- Employer vacancy management at `/employer/jobs`, including structured essential/preferred requirements and draft-only access while company verification is pending
 - User-managed Supabase email authentication, recruitment tables, row-level access rules and private resume storage
 
 Existing records and users from the original project are not included yet. Their migration remains pending until sanitized exports are supplied.
