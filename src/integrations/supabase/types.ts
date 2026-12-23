@@ -879,6 +879,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      save_employer_vacancy: {
+        Args: { p_data: Json; p_job_id?: string; p_version?: string }
+        Returns: string
+      }
+      save_reviewed_profile: {
+        Args: {
+          p_data: Json
+          p_resume_id?: string
+          p_reviewed: boolean
+          p_version?: string
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       app_role: "job_seeker" | "employer" | "admin"

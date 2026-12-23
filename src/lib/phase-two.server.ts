@@ -1,0 +1,18 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Database } from '@/integrations/supabase/types';
+import type { AccountRole } from './dashboard-access';
+import { unzipSync, strFromU8 } from 'fflate';
+export async function requireActiveRole(db:SupabaseClient<Database>,uid:string,role:AccountRole) {
+ const [r,p]=await Promise.all([db.from('user_roles').select('role').eq('user_id',uid).single(),db.from('profiles').select('suspended').eq('id',uid).single()]);
+ if(r.error || p.error || r.data?.role!==role || p.data?.suspended!==false) throw new Error('This action is not available for your account.');
+}
+export function readDocx(bytes:Uint8Array) {
+ const zip=unzipSync(bytes,{filter:entry => {
+  if(entry.name!=='word/document.xml' && entry.name!=='[Content_Types].xml') return false;
+  if(entry.originalSize>2*1024*1024) throw new Error('This DOCX is too complex. Use manual entry.');
+  return true;
+ }});
+ const doc=zip['word/document.xml'];
+ if(!doc || !zip['[Content_Types].xml']) throw new Error('The file is not a valid DOCX document.');
+ return strFromU8(doc).replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').slice(0,60000);
+}
