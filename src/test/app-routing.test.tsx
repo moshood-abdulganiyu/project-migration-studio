@@ -15,7 +15,17 @@ describe("App routing", () => {
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
 
-  it.each(["/auth", "/workspace", "/seeker/dashboard", "/employer/dashboard", "/admin/dashboard"])("preserves the migrated %s route", (path) => {
+  it.each([
+    "/auth",
+    "/workspace",
+    "/seeker/dashboard",
+    "/seeker/profile",
+    "/employer/dashboard",
+    "/employer/jobs",
+    "/employer/jobs/new",
+    "/employer/jobs/223e4567-e89b-12d3-a456-426614174000/edit",
+    "/admin/dashboard",
+  ])("preserves the migrated %s route", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
     const matches = router.matchRoutes(path);

@@ -13,7 +13,7 @@
 - [x] Seed and verify 60 Nigerian-market skills and 120 synonyms.
 - [x] Create three confirmed role-based test accounts using the user's approved Gmail aliases.
 - [x] Verify real sign-in, role access, redirects, refresh, mobile layout and sign-out in the running app.
-- [x] Align the three dashboard shells to the shared Drive design direction; future tools remain marked “Soon.”
+- [x] Align the three dashboard shells to the shared Drive design direction; Phase 3+ tools remain marked “Soon.”
 
 - [x] Recreate SmartRecruit's landing, authentication and workspace pages.
 - [x] Move the recruitment schema, authorization policies and private resume storage to the connected Supabase project.
@@ -23,6 +23,7 @@
 - [ ] Implement and verify imported-user first-login linking after identity exports are supplied.
 
 ## Phase 2
-- [ ] Build private CV upload, validated AI extraction, mandatory review and manual-entry fallback.
-- [ ] Build employer vacancy create/edit and saved-job list with structured requirements and verification restrictions.
-- [ ] Verify real-account workflows, privacy, validation, tests and design alignment.
+- [x] Build private CV upload, validated AI extraction with explicit consent, mandatory review and manual-entry fallback.
+- [x] Build employer vacancy create/edit with structured essential/preferred requirements and verification restrictions.
+- [x] Add focused validation tests and responsive interfaces aligned to the shared Drive references.
+- [ ] Verify live account workflows and end-to-end privacy against the connected Supabase project.
