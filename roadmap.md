@@ -21,3 +21,8 @@
 - [ ] Verify live email confirmation, password recovery and application-data cross-user access (sign-in and dashboard role checks passed).
 - [ ] Import existing application records, users and resume files when exports are supplied.
 - [ ] Implement and verify imported-user first-login linking after identity exports are supplied.
+
+## Phase 2
+- [ ] Build private CV upload, validated AI extraction, mandatory review and manual-entry fallback.
+- [ ] Build employer vacancy create/edit and saved-job list with structured requirements and verification restrictions.
+- [ ] Verify real-account workflows, privacy, validation, tests and design alignment.
