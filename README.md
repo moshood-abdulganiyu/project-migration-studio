@@ -7,7 +7,7 @@ A responsive recruitment platform with explainable matching, job seeker and empl
 - Public landing page at `/`
 - Job seeker and employer registration, login and password recovery at `/auth`
 - Authenticated, role-aware account page at `/workspace`
-- Lovable Cloud email authentication, recruitment tables, row-level access rules and private resume storage
+- User-managed Supabase email authentication, recruitment tables, row-level access rules and private resume storage
 
 Existing records and users from the original project are not included yet. Their migration remains pending until sanitized exports are supplied.
 
@@ -20,7 +20,7 @@ bun install
 bun run dev
 ```
 
-Lovable Cloud's public browser configuration is stored in `.env`. No service-role key or database password is needed in application code.
+The connected Supabase project is `smart-web-app` (`vrpuykqcjkvmdagdvnyt`). Lovable manages its public browser configuration in `.env` and the generated client. The service-role credential stays server-only in managed environment variables; never commit it.
 
 ## Validation
 
@@ -32,4 +32,8 @@ The editor's build check validates the production build and TypeScript. Account 
 
 ## Data and storage
 
-The Lovable Cloud schema contains profiles, separate user roles, seeker details, companies, jobs, applications, matching, interviews, notifications, reports and audit records. Private resumes accept PDF and DOCX files up to 5 MB. Existing users must verify their email and choose a new password when their imported identity is linked; old passwords and sessions do not carry over.
+The Supabase schema contains profiles, separate user roles, seeker details, companies, jobs, applications, matching, interviews, notifications, reports and audit records. Private resumes accept PDF and DOCX files up to 5 MB. The external project has 22 tables, 53 public access policies, five storage policies, 60 skills, 120 synonyms and three confirmed role-based test accounts recreated with their previously supplied passwords. Real sign-in, role redirects, refresh, mobile layout, sign-out and profile privacy were verified against this project.
+
+Existing application records and original identities still require exports; no full old database backup was imported. In Supabase, review Authentication → URL Configuration for the app's preview and eventual published `/auth` URLs before testing confirmation and recovery emails. Email delivery and recovery remain unverified.
+
+The role-check function intentionally uses SECURITY DEFINER to avoid recursive role policies; the legacy identity map intentionally has no user policies because it is server-only.

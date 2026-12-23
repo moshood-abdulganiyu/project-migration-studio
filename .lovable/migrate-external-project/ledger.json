@@ -9,30 +9,30 @@
   {
     "capability": "Job seeker and employer registration, login, logout, session restoration and password reset",
     "source": "src/App.tsx and src/lib/supabase.ts",
-    "outcome": "migrated_to_lovable_cloud",
-    "status": "implemented_live_email_verification_pending",
-    "next_action": "Exercise email confirmation, live sign-in and emailed password recovery with a real test inbox; UI variations and validation are verified."
+    "outcome": "migrated_to_external_supabase",
+    "status": "real_sign_in_verified_email_flows_pending",
+    "next_action": "Review Supabase redirect URLs and verify confirmation and recovery emails with a real inbox."
   },
   {
     "capability": "Authenticated role-aware workspace route",
     "source": "src/App.tsx workspace route",
     "outcome": "migrated",
-    "status": "signed_out_guard_verified_authenticated_view_pending",
-    "next_action": "Verify the job seeker, employer and administrator views after a confirmed test account is available."
+    "status": "verified",
+    "next_action": "None; all three real accounts passed workspace routing, cross-role redirects, refresh and sign-out on external Supabase."
   },
   {
     "capability": "Application database schema and role onboarding trigger",
     "source": "supabase/migrations/20261216000000_initial_schema.sql",
     "outcome": "migrated",
     "status": "verified",
-    "next_action": "None; all 21 source tables plus the server-only legacy identity map, enums, indexes and triggers were applied."
+    "next_action": "None; 22 tables, signup and protection triggers restored on external Supabase."
   },
   {
     "capability": "Row-level authorization and protected administrator-managed fields",
     "source": "Initial schema RLS policies and protection triggers",
     "outcome": "migrated",
-    "status": "schema_verified_cross_user_runtime_check_pending",
-    "next_action": "Verify owner, employer and administrator behavior with confirmed test accounts; policy consolidation preserved the source rules."
+    "status": "profile_role_privacy_and_protected_fields_verified",
+    "next_action": "Profile and role isolation and blocked privilege changes verified; deeper application-data checks belong to later phases."
   },
   {
     "capability": "Existing application records",
@@ -74,13 +74,20 @@
     "source": "VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY",
     "outcome": "replaced",
     "status": "verified",
-    "next_action": "None; generated Lovable Cloud public client configuration is connected."
+    "next_action": "None; generated client and managed environment bindings point to external Supabase vrpuykqcjkvmdagdvnyt; browser traffic verified."
   },
   {
     "capability": "Production cutover and verification",
     "source": "Whole application",
-    "outcome": "code_migration_complete",
-    "status": "build_routes_and_ui_verified_data_and_live_auth_pending",
-    "next_action": "Import existing data and complete live account verification before calling the full migration complete."
+    "outcome": "phase1_recreated_on_external_supabase",
+    "status": "phase1_verified_full_backup_not_imported",
+    "next_action": "Confirmation/recovery emails and any additional old records/files await owner configuration or exports."
+  },
+  {
+    "capability": "Phase 1 skill taxonomy and role test accounts on external Supabase",
+    "source": "Previous Phase 1 seed and approved account credentials",
+    "outcome": "recreated",
+    "status": "verified",
+    "next_action": "None; 60 skills, 120 synonyms and three confirmed accounts restored; original account UUIDs were not preserved."
   }
 ]

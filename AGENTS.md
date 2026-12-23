@@ -31,5 +31,5 @@ use the editor.
 
 ## Architecture
 
-- SmartRecruit uses TanStack Start routes with the generated Lovable Cloud client; legacy account-ID mapping stays server-only so imported identities cannot be claimed through client-supplied roles or IDs.
-- Protected web routes live under the client-only `_authenticated` layout; its verified account context reads roles from Lovable Cloud, and each role-specific route redirects mismatched roles before rendering. Protected server functions independently validate bearer credentials.
+- SmartRecruit uses TanStack Start routes with the generated user-managed Supabase client and managed environment bindings; legacy account-ID mapping stays server-only so imported identities cannot be claimed through client-supplied roles or IDs.
+- Protected web routes live under the client-only `_authenticated` layout; its verified account context reads roles from the connected Supabase project, and each role-specific route redirects mismatched roles before rendering. Protected server functions independently validate bearer credentials.
