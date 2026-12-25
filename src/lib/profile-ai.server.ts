@@ -32,7 +32,10 @@ export function createCvOutputSchema() {
     );
   };
 
-  return removeUnsupportedKeywords(generated);
+  const result = removeUnsupportedKeywords(generated);
+  if (!result || typeof result !== "object" || Array.isArray(result))
+    throw new Error("Invalid output schema");
+  return Object.fromEntries(Object.entries(result));
 }
 
 export async function extractProfile(bytes: Uint8Array, mime: string, filename: string) {
@@ -62,7 +65,6 @@ export async function extractProfile(bytes: Uint8Array, mime: string, filename: 
     model: "openai/gpt-6.1-sol",
     input: [{ role: "user", content }],
     text: { format: { type: "json_schema", name: "cv_profile", schema, strict: true } },
-    store: false,
   });
 
   let output = "";
@@ -71,7 +73,6 @@ export async function extractProfile(bytes: Uint8Array, mime: string, filename: 
     if (event.type === "response.output_text.delta") output += event.delta;
     if (event.type === "response.completed") completed = true;
     if (
-      event.type === "response.failed" ||
       event.type === "response.incomplete" ||
       event.type === "response.refusal.delta"
     ) {

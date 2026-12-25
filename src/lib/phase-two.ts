@@ -12,6 +12,7 @@ const date = z
   .regex(/^\d{4}-\d{2}-\d{2}$/)
   .refine((value) => {
     const [yearValue, monthValue, dayValue] = value.split("-").map(Number);
+    if (yearValue === undefined || monthValue === undefined || dayValue === undefined) return false;
     const parsed = new Date(Date.UTC(yearValue, monthValue - 1, dayValue));
     return (
       parsed.getUTCFullYear() === yearValue &&
