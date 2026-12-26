@@ -26,4 +26,4 @@
 - [x] Build private CV upload, validated AI extraction with explicit consent, mandatory review and manual-entry fallback.
 - [x] Build employer vacancy create/edit with structured essential/preferred requirements and verification restrictions.
 - [x] Add focused validation tests and responsive interfaces aligned to the shared Drive references.
-- [ ] Verify live account workflows and end-to-end privacy against the connected Supabase project.
+- [x] Verify real PDF/DOCX upload, AI extraction, correction, saved profile sections, vacancy drafts, publishing/closing, mobile layout, sign-out and private-data restrictions.
