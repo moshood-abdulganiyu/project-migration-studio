@@ -1,7 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { DOCX_MIME, profileSchema, validateCvMeta, validateCvSignature } from "./phase-two";
+import {
+  DOCX_MIME,
+  normalizeAndDedupeSkills,
+  profileSchema,
+  readCustomSkills,
+  resolveCanonicalSkill,
+  validateCvMeta,
+  validateCvSignature,
+} from "./phase-two";
 
 export const getProfile = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -13,7 +21,7 @@ export const getProfile = createServerFn({ method: "GET" })
     const userId = context.userId;
     const main = await db
       .from("seeker_profiles")
-      .select("headline,summary,location,updated_at")
+      .select("headline,summary,location,preferences,updated_at")
       .eq("id", userId)
       .single();
     if (main.error) throw new Error("Could not load your profile.");
@@ -45,17 +53,34 @@ export const getProfile = createServerFn({ method: "GET" })
     }
 
     const [education, experience, certifications, projects, skills, resumes] = results;
+    const standardSkills = (skills.data ?? []).flatMap((entry) =>
+      entry.skills ? [entry.skills.name] : [],
+    );
+    const customSkills = readCustomSkills(main.data.preferences).filter(
+      (custom) => !standardSkills.some((std) => std.toLowerCase() === custom.toLowerCase()),
+    );
+    const mergedSkills = [...standardSkills, ...customSkills];
+
     return {
       profile: {
         headline: main.data.headline ?? "",
         summary: main.data.summary ?? "",
         location: main.data.location ?? "",
         education: education.data ?? [],
-        experience: experience.data ?? [],
+        experience: (experience.data ?? []).map((entry) => ({
+          title: entry.title,
+          company: entry.company,
+          start_date: entry.start_date,
+          end_date: entry.end_date,
+          is_current: Boolean(entry.start_date && !entry.end_date),
+          description: entry.description,
+          years: entry.years,
+        })),
         certifications: certifications.data ?? [],
         projects: projects.data ?? [],
-        skills: (skills.data ?? []).flatMap((entry) => (entry.skills ? [entry.skills.name] : [])),
+        skills: mergedSkills,
       },
+      customSkills,
       version: main.data.updated_at,
       resume: resumes.data?.[0] ?? null,
     };
@@ -196,18 +221,58 @@ export const saveProfile = createServerFn({ method: "POST" })
     const { requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "job_seeker");
 
-    const names = [...new Set(data.profile.skills)];
-    const skills = names.length
-      ? await context.supabase.from("skills").select("id,name").in("name", names)
-      : { data: [], error: null };
-    if (skills.error || skills.data?.length !== names.length) {
-      throw new Error("Select all skills from the standard skills list before saving.");
+    const db = context.supabase;
+    const [skillsRes, synonymsRes, prefsRes] = await Promise.all([
+      db.from("skills").select("id,name").limit(500),
+      db.from("skill_synonyms").select("skill_id,synonym").limit(2000),
+      db.from("seeker_profiles").select("preferences").eq("id", context.userId).single(),
+    ]);
+    if (skillsRes.error || synonymsRes.error || prefsRes.error) {
+      throw new Error("Could not validate your skills right now. Please try again.");
     }
 
-    const result = await context.supabase.rpc("save_reviewed_profile", {
+    const aliasesBySkill = new Map<string, string[]>();
+    for (const row of synonymsRes.data) {
+      const list = aliasesBySkill.get(row.skill_id) ?? [];
+      list.push(row.synonym);
+      aliasesBySkill.set(row.skill_id, list);
+    }
+    const taxonomy = skillsRes.data.map((skill) => ({
+      id: skill.id,
+      name: skill.name,
+      synonyms: aliasesBySkill.get(skill.id) ?? [],
+    }));
+    const idByName = new Map(skillsRes.data.map((skill) => [skill.name, skill.id]));
+
+    const normalizedSkills = normalizeAndDedupeSkills(data.profile.skills, taxonomy);
+    const standardSkillIds: string[] = [];
+    const customSkills: string[] = [];
+
+    for (const skillName of normalizedSkills) {
+      const canonical = resolveCanonicalSkill(skillName, taxonomy);
+      const skillId = canonical ? idByName.get(canonical) : undefined;
+      if (skillId) {
+        if (!standardSkillIds.includes(skillId)) standardSkillIds.push(skillId);
+      } else {
+        customSkills.push(skillName);
+      }
+    }
+
+    // Strip UI-only `is_current` and force `end_date: null` for current roles before RPC insert.
+    const experienceForDb = data.profile.experience.map((entry) => ({
+      title: entry.title,
+      company: entry.company,
+      start_date: entry.start_date,
+      end_date: entry.is_current ? null : entry.end_date,
+      description: entry.description,
+      years: entry.years,
+    }));
+
+    const result = await db.rpc("save_reviewed_profile", {
       p_data: {
         ...data.profile,
-        skills: skills.data.map((skill) => skill.id),
+        experience: experienceForDb,
+        skills: standardSkillIds,
       },
       p_reviewed: data.reviewed,
       ...(data.resumeId ? { p_resume_id: data.resumeId } : {}),
@@ -215,5 +280,34 @@ export const saveProfile = createServerFn({ method: "POST" })
     });
     if (result.error) throw new Error(result.error.message);
 
-    return { saved: true };
+    // Persist unlisted custom skills in seeker_profiles.preferences without altering other keys.
+    const existingPrefs =
+      prefsRes.data.preferences &&
+      typeof prefsRes.data.preferences === "object" &&
+      !Array.isArray(prefsRes.data.preferences)
+        ? (prefsRes.data.preferences as Record<string, unknown>)
+        : {};
+    const prevCustom = readCustomSkills(existingPrefs);
+    const customChanged =
+      prevCustom.length !== customSkills.length ||
+      prevCustom.some((val, idx) => val !== customSkills[idx]);
+
+    if (customChanged) {
+      const prefsUpdate = await db
+        .from("seeker_profiles")
+        .update({
+          preferences: {
+            ...existingPrefs,
+            custom_skills: customSkills,
+          },
+        })
+        .eq("id", context.userId);
+      if (prefsUpdate.error) {
+        throw new Error(
+          "Your core profile saved, but custom skills could not be updated. Please save again.",
+        );
+      }
+    }
+
+    return { saved: true, customSkills };
   });

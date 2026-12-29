@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { BriefcaseBusiness, ShieldCheck, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { vacancyOptions } from "@/lib/phase-two.queries";
 import { saveVacancy } from "@/lib/vacancy.functions";
 import { vacancySchema, requirementSchema, type VacancyDraft } from "@/lib/phase-two";
@@ -42,8 +43,22 @@ export function VacancyEditor({ id }: { id: string | null }) {
     mutationFn: save,
     onSuccess: async (r) => {
       await qc.invalidateQueries({ queryKey: ["vacancies"] });
+      await qc.invalidateQueries({ queryKey: ["matches"] });
       setNotice("Vacancy and requirements saved.");
+      toast.success("Vacancy saved", {
+        description:
+          draft.status === "published"
+            ? "This role is now live and visible in job matches."
+            : draft.status === "closed"
+              ? "This role has been closed."
+              : "Draft saved with all requirements.",
+      });
       await navigate({ to: "/employer/jobs/$id/edit", params: { id: r.id }, replace: true });
+    },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : "Could not save vacancy.";
+      setError(msg);
+      toast.error("Could not save vacancy", { description: msg });
     },
   });
   const set = <K extends keyof VacancyDraft>(key: K, value: VacancyDraft[K]) => {
@@ -58,9 +73,20 @@ export function VacancyEditor({ id }: { id: string | null }) {
           <h1>{id ? "Edit vacancy" : "Create a vacancy"}</h1>
           <p>Clear expectations make better matches. Start with the role, then its requirements.</p>
         </div>
-        <Link className="button button-secondary" to="/employer/jobs">
-          All job postings
-        </Link>
+        <div className="p2-actions">
+          {id && (
+            <Link
+              className="button button-secondary"
+              to="/employer/jobs/$id/matches"
+              params={{ id }}
+            >
+              View matches
+            </Link>
+          )}
+          <Link className="button button-secondary" to="/employer/jobs">
+            All job postings
+          </Link>
+        </div>
       </div>
       <div className="p2-notice">
         <ShieldCheck size={18} />
@@ -68,8 +94,13 @@ export function VacancyEditor({ id }: { id: string | null }) {
           <strong>{data.company.name}</strong> ·{" "}
           {data.company.verified
             ? "Verified company — ready to publish"
-            : "Awaiting verification — drafts only"}
+            : "Awaiting verification — drafts only."}
         </span>
+        {!data.company.verified && (
+          <Link className="me-inline-link" to="/employer/company">
+            Complete company profile
+          </Link>
+        )}
       </div>
       <form
         onSubmit={(e) => {
@@ -77,7 +108,9 @@ export function VacancyEditor({ id }: { id: string | null }) {
           setError("");
           const parsed = vacancySchema.safeParse(draft);
           if (!parsed.success) {
-            setError(parsed.error.issues[0]?.message ?? "Check the job details.");
+            const msg = parsed.error.issues[0]?.message ?? "Check the job details.";
+            setError(msg);
+            toast.error("Check vacancy details", { description: msg });
             return;
           }
           mutation.mutate({ data: { vacancy: parsed.data, id, version: job?.updated_at ?? null } });
@@ -331,13 +364,22 @@ export function VacancyList() {
                 <p>{job.location || "Location not specified"}</p>
                 <span className="p2-pill">{job.status}</span>
               </div>
-              <Link
-                className="button button-secondary"
-                to="/employer/jobs/$id/edit"
-                params={{ id: job.id }}
-              >
-                Edit vacancy
-              </Link>
+              <div className="p2-actions">
+                <Link
+                  className="button button-quiet"
+                  to="/employer/jobs/$id/matches"
+                  params={{ id: job.id }}
+                >
+                  View matches
+                </Link>
+                <Link
+                  className="button button-secondary"
+                  to="/employer/jobs/$id/edit"
+                  params={{ id: job.id }}
+                >
+                  Edit vacancy
+                </Link>
+              </div>
             </article>
           ))
         )}

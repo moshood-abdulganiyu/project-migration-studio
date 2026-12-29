@@ -14,12 +14,16 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated/workspace'
 import { Route as AuthenticatedAdminDashboardRouteImport } from './routes/_authenticated/admin.dashboard'
+import { Route as AuthenticatedAdminVerificationRouteImport } from './routes/_authenticated/admin.verification'
+import { Route as AuthenticatedEmployerCompanyRouteImport } from './routes/_authenticated/employer.company'
 import { Route as AuthenticatedEmployerDashboardRouteImport } from './routes/_authenticated/employer.dashboard'
 import { Route as AuthenticatedSeekerDashboardRouteImport } from './routes/_authenticated/seeker.dashboard'
+import { Route as AuthenticatedSeekerMatchesRouteImport } from './routes/_authenticated/seeker.matches'
 import { Route as AuthenticatedSeekerProfileRouteImport } from './routes/_authenticated/seeker.profile'
 import { Route as AuthenticatedEmployerJobsIndexRouteImport } from './routes/_authenticated/employer.jobs.index'
 import { Route as AuthenticatedEmployerJobsNewRouteImport } from './routes/_authenticated/employer.jobs.new'
 import { Route as AuthenticatedEmployerJobsIdEditRouteImport } from './routes/_authenticated/employer.jobs.$id.edit'
+import { Route as AuthenticatedEmployerJobsIdMatchesRouteImport } from './routes/_authenticated/employer.jobs.$id.matches'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +50,18 @@ const AuthenticatedAdminDashboardRoute =
     path: '/admin/dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminVerificationRoute =
+  AuthenticatedAdminVerificationRouteImport.update({
+    id: '/admin/verification',
+    path: '/admin/verification',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedEmployerCompanyRoute =
+  AuthenticatedEmployerCompanyRouteImport.update({
+    id: '/employer/company',
+    path: '/employer/company',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEmployerDashboardRoute =
   AuthenticatedEmployerDashboardRouteImport.update({
     id: '/employer/dashboard',
@@ -56,6 +72,12 @@ const AuthenticatedSeekerDashboardRoute =
   AuthenticatedSeekerDashboardRouteImport.update({
     id: '/seeker/dashboard',
     path: '/seeker/dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSeekerMatchesRoute =
+  AuthenticatedSeekerMatchesRouteImport.update({
+    id: '/seeker/matches',
+    path: '/seeker/matches',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSeekerProfileRoute =
@@ -82,30 +104,44 @@ const AuthenticatedEmployerJobsIdEditRoute =
     path: '/employer/jobs/$id/edit',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedEmployerJobsIdMatchesRoute =
+  AuthenticatedEmployerJobsIdMatchesRouteImport.update({
+    id: '/employer/jobs/$id/matches',
+    path: '/employer/jobs/$id/matches',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
+  '/admin/verification': typeof AuthenticatedAdminVerificationRoute
+  '/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
+  '/seeker/matches': typeof AuthenticatedSeekerMatchesRoute
   '/seeker/profile': typeof AuthenticatedSeekerProfileRoute
   '/employer/jobs/new': typeof AuthenticatedEmployerJobsNewRoute
   '/employer/jobs/': typeof AuthenticatedEmployerJobsIndexRoute
   '/employer/jobs/$id/edit': typeof AuthenticatedEmployerJobsIdEditRoute
+  '/employer/jobs/$id/matches': typeof AuthenticatedEmployerJobsIdMatchesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
   '/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
+  '/admin/verification': typeof AuthenticatedAdminVerificationRoute
+  '/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
+  '/seeker/matches': typeof AuthenticatedSeekerMatchesRoute
   '/seeker/profile': typeof AuthenticatedSeekerProfileRoute
   '/employer/jobs/new': typeof AuthenticatedEmployerJobsNewRoute
   '/employer/jobs': typeof AuthenticatedEmployerJobsIndexRoute
   '/employer/jobs/$id/edit': typeof AuthenticatedEmployerJobsIdEditRoute
+  '/employer/jobs/$id/matches': typeof AuthenticatedEmployerJobsIdMatchesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,12 +150,16 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
   '/_authenticated/admin/dashboard': typeof AuthenticatedAdminDashboardRoute
+  '/_authenticated/admin/verification': typeof AuthenticatedAdminVerificationRoute
+  '/_authenticated/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/_authenticated/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/_authenticated/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
+  '/_authenticated/seeker/matches': typeof AuthenticatedSeekerMatchesRoute
   '/_authenticated/seeker/profile': typeof AuthenticatedSeekerProfileRoute
   '/_authenticated/employer/jobs/new': typeof AuthenticatedEmployerJobsNewRoute
   '/_authenticated/employer/jobs/': typeof AuthenticatedEmployerJobsIndexRoute
   '/_authenticated/employer/jobs/$id/edit': typeof AuthenticatedEmployerJobsIdEditRoute
+  '/_authenticated/employer/jobs/$id/matches': typeof AuthenticatedEmployerJobsIdMatchesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -128,24 +168,32 @@ export interface FileRouteTypes {
     | '/auth'
     | '/workspace'
     | '/admin/dashboard'
+    | '/admin/verification'
+    | '/employer/company'
     | '/employer/dashboard'
     | '/seeker/dashboard'
+    | '/seeker/matches'
     | '/seeker/profile'
     | '/employer/jobs/new'
     | '/employer/jobs/'
     | '/employer/jobs/$id/edit'
+    | '/employer/jobs/$id/matches'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/workspace'
     | '/admin/dashboard'
+    | '/admin/verification'
+    | '/employer/company'
     | '/employer/dashboard'
     | '/seeker/dashboard'
+    | '/seeker/matches'
     | '/seeker/profile'
     | '/employer/jobs/new'
     | '/employer/jobs'
     | '/employer/jobs/$id/edit'
+    | '/employer/jobs/$id/matches'
   id:
     | '__root__'
     | '/'
@@ -153,12 +201,16 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/workspace'
     | '/_authenticated/admin/dashboard'
+    | '/_authenticated/admin/verification'
+    | '/_authenticated/employer/company'
     | '/_authenticated/employer/dashboard'
     | '/_authenticated/seeker/dashboard'
+    | '/_authenticated/seeker/matches'
     | '/_authenticated/seeker/profile'
     | '/_authenticated/employer/jobs/new'
     | '/_authenticated/employer/jobs/'
     | '/_authenticated/employer/jobs/$id/edit'
+    | '/_authenticated/employer/jobs/$id/matches'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,6 +256,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/verification': {
+      id: '/_authenticated/admin/verification'
+      path: '/admin/verification'
+      fullPath: '/admin/verification'
+      preLoaderRoute: typeof AuthenticatedAdminVerificationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/employer/company': {
+      id: '/_authenticated/employer/company'
+      path: '/employer/company'
+      fullPath: '/employer/company'
+      preLoaderRoute: typeof AuthenticatedEmployerCompanyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/employer/dashboard': {
       id: '/_authenticated/employer/dashboard'
       path: '/employer/dashboard'
@@ -216,6 +282,13 @@ declare module '@tanstack/react-router' {
       path: '/seeker/dashboard'
       fullPath: '/seeker/dashboard'
       preLoaderRoute: typeof AuthenticatedSeekerDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/seeker/matches': {
+      id: '/_authenticated/seeker/matches'
+      path: '/seeker/matches'
+      fullPath: '/seeker/matches'
+      preLoaderRoute: typeof AuthenticatedSeekerMatchesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/seeker/profile': {
@@ -246,29 +319,45 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerJobsIdEditRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/employer/jobs/$id/matches': {
+      id: '/_authenticated/employer/jobs/$id/matches'
+      path: '/employer/jobs/$id/matches'
+      fullPath: '/employer/jobs/$id/matches'
+      preLoaderRoute: typeof AuthenticatedEmployerJobsIdMatchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedWorkspaceRoute: typeof AuthenticatedWorkspaceRoute
   AuthenticatedAdminDashboardRoute: typeof AuthenticatedAdminDashboardRoute
+  AuthenticatedAdminVerificationRoute: typeof AuthenticatedAdminVerificationRoute
+  AuthenticatedEmployerCompanyRoute: typeof AuthenticatedEmployerCompanyRoute
   AuthenticatedEmployerDashboardRoute: typeof AuthenticatedEmployerDashboardRoute
   AuthenticatedSeekerDashboardRoute: typeof AuthenticatedSeekerDashboardRoute
+  AuthenticatedSeekerMatchesRoute: typeof AuthenticatedSeekerMatchesRoute
   AuthenticatedSeekerProfileRoute: typeof AuthenticatedSeekerProfileRoute
   AuthenticatedEmployerJobsNewRoute: typeof AuthenticatedEmployerJobsNewRoute
   AuthenticatedEmployerJobsIndexRoute: typeof AuthenticatedEmployerJobsIndexRoute
   AuthenticatedEmployerJobsIdEditRoute: typeof AuthenticatedEmployerJobsIdEditRoute
+  AuthenticatedEmployerJobsIdMatchesRoute: typeof AuthenticatedEmployerJobsIdMatchesRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWorkspaceRoute: AuthenticatedWorkspaceRoute,
   AuthenticatedAdminDashboardRoute: AuthenticatedAdminDashboardRoute,
+  AuthenticatedAdminVerificationRoute: AuthenticatedAdminVerificationRoute,
+  AuthenticatedEmployerCompanyRoute: AuthenticatedEmployerCompanyRoute,
   AuthenticatedEmployerDashboardRoute: AuthenticatedEmployerDashboardRoute,
   AuthenticatedSeekerDashboardRoute: AuthenticatedSeekerDashboardRoute,
+  AuthenticatedSeekerMatchesRoute: AuthenticatedSeekerMatchesRoute,
   AuthenticatedSeekerProfileRoute: AuthenticatedSeekerProfileRoute,
   AuthenticatedEmployerJobsNewRoute: AuthenticatedEmployerJobsNewRoute,
   AuthenticatedEmployerJobsIndexRoute: AuthenticatedEmployerJobsIndexRoute,
   AuthenticatedEmployerJobsIdEditRoute: AuthenticatedEmployerJobsIdEditRoute,
+  AuthenticatedEmployerJobsIdMatchesRoute:
+    AuthenticatedEmployerJobsIdMatchesRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

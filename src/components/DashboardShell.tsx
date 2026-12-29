@@ -32,7 +32,7 @@ const content = {
       "Review your profile, manage a private CV and confirm every detail before saving.",
     icon: UserRound,
     nav: [
-      { label: "Find matches", icon: Search },
+      { label: "Find matches", icon: Search, to: "/seeker/matches" },
       { label: "Jobs for you", icon: BriefcaseBusiness },
       { label: "Applications", icon: FileText },
       { label: "Saved jobs", icon: Bookmark },
@@ -49,6 +49,7 @@ const content = {
         title: "Discover opportunities",
         description: "Find roles and understand why they fit your experience.",
         phase: "Job discovery",
+        to: "/seeker/matches",
       },
       {
         title: "Track your applications",
@@ -65,7 +66,7 @@ const content = {
       "Create vacancies with clear requirements. Verified companies can publish roles.",
     icon: BriefcaseBusiness,
     nav: [
-      { label: "Company profile", icon: Building2 },
+      { label: "Company profile", icon: Building2, to: "/employer/company" },
       { label: "Job postings", icon: ClipboardList, to: "/employer/jobs" },
       { label: "Candidates", icon: UsersRound },
     ],
@@ -74,6 +75,7 @@ const content = {
         title: "Your company profile",
         description: "Introduce your organisation and prepare for company verification.",
         phase: "Company setup",
+        to: "/employer/company",
       },
       {
         title: "Create job opportunities",
@@ -96,7 +98,7 @@ const content = {
       "Core profile and vacancy tools are now available to job seekers and employers.",
     icon: ShieldCheck,
     nav: [
-      { label: "Company verification", icon: Building2 },
+      { label: "Company verification", icon: Building2, to: "/admin/verification" },
       { label: "Skills taxonomy", icon: ListChecks },
       { label: "Platform oversight", icon: ScrollText },
     ],
@@ -105,6 +107,7 @@ const content = {
         title: "Company verification",
         description: "Review organisations before they publish hiring opportunities.",
         phase: "Verification",
+        to: "/admin/verification",
       },
       {
         title: "Skills taxonomy",
