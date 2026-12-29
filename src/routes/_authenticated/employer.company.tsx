@@ -186,17 +186,55 @@ function CompanyProfileWorkspace() {
       toast.error("Invalid file size", { description: "Choose a non-empty file up to 10 MB." });
       return;
     }
-    const meta: UploadedDocMeta = {
+
+    const inferredMime =
+      file.type ||
+      (ext === "pdf"
+        ? "application/pdf"
+        : ext === "png"
+          ? "image/png"
+          : ext === "jpg" || ext === "jpeg"
+            ? "image/jpeg"
+            : undefined);
+
+    const baseMeta: UploadedDocMeta = {
       name: file.name.slice(0, 200),
       size_bytes: file.size,
       uploaded_at: new Date().toISOString(),
+      mime_type: inferredMime,
     };
-    if (target === "cac") {
-      setCacDoc(meta);
-      toast.success("CAC certificate attached", { description: meta.name });
+
+    const applyMeta = (meta: UploadedDocMeta) => {
+      if (target === "cac") {
+        setCacDoc(meta);
+        toast.success("CAC certificate attached", { description: meta.name });
+      } else {
+        setAuthDoc(meta);
+        toast.success("Letter of authorisation attached", { description: meta.name });
+      }
+    };
+
+    // Embed an inline preview for images/PDFs (<= 2 MB) so Admin can open & inspect directly.
+    const canInlinePreview =
+      file.size <= 2 * 1024 * 1024 &&
+      Boolean(inferredMime && (inferredMime.startsWith("image/") || inferredMime === "application/pdf"));
+
+    if (canInlinePreview && typeof FileReader !== "undefined") {
+      const reader = new FileReader();
+      reader.onload = () => {
+        let result = typeof reader.result === "string" ? reader.result : undefined;
+        if (result && inferredMime && result.startsWith("data:application/octet-stream;")) {
+          result = result.replace("data:application/octet-stream;", `data:${inferredMime};`);
+        }
+        applyMeta({
+          ...baseMeta,
+          data_url: result && result.length <= 3_000_000 ? result : undefined,
+        });
+      };
+      reader.onerror = () => applyMeta(baseMeta);
+      reader.readAsDataURL(file);
     } else {
-      setAuthDoc(meta);
-      toast.success("Letter of authorisation attached", { description: meta.name });
+      applyMeta(baseMeta);
     }
   }
 

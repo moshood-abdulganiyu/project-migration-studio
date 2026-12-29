@@ -34,7 +34,7 @@ export const Route = createFileRoute("/_authenticated/employer/jobs/new")({
 });
 function Screen() {
   return (
-    <DashboardShell role="employer" activeItem="Job postings">
+    <DashboardShell role="employer" activeItem="Post a job">
       <VacancyEditor id={null} />
     </DashboardShell>
   );

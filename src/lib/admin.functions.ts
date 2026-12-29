@@ -19,6 +19,32 @@ export type AdminVerificationCompany = ParsedCompanyProfile & {
   signals: VerificationSignals;
 };
 
+export type AdminNavCounts = {
+  employers_waiting: number;
+  jobs_to_review: number;
+  open_complaints: number;
+};
+
+export const getAdminNavCounts = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<AdminNavCounts> => {
+    const { requireActiveRole } = await import("./phase-two.server");
+    await requireActiveRole(context.supabase, context.userId, "admin");
+
+    const db = context.supabase;
+    const [unverifiedRes, draftJobsRes, openReportsRes] = await Promise.all([
+      db.from("companies").select("id", { count: "exact", head: true }).eq("verified", false),
+      db.from("jobs").select("id", { count: "exact", head: true }).eq("status", "draft"),
+      db.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+    ]);
+
+    return {
+      employers_waiting: unverifiedRes.count ?? 0,
+      jobs_to_review: draftJobsRes.count ?? 0,
+      open_complaints: openReportsRes.count ?? 0,
+    };
+  });
+
 export const getAdminVerificationQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ companies: AdminVerificationCompany[] }> => {
@@ -87,7 +113,7 @@ export const decideCompanyVerification = createServerFn({ method: "POST" })
   .inputValidator(
     z.object({
       companyId: z.uuid(),
-      action: z.enum(["approve", "request_info", "reject"]),
+      action: z.enum(["approve", "request_info", "reject", "undo"]),
       note: z.string().trim().max(1000).optional(),
     }),
   )
@@ -121,13 +147,14 @@ export const decideCompanyVerification = createServerFn({ method: "POST" })
       approve: "approved",
       request_info: "info_requested",
       reject: "rejected",
+      undo: "pending",
     } as const;
 
     const nextMeta = {
       ...meta,
       verification_status: statusMap[data.action],
-      decided_at: new Date().toISOString(),
-      admin_note: data.note?.trim() || null,
+      decided_at: data.action === "undo" ? null : new Date().toISOString(),
+      admin_note: data.action === "undo" ? null : data.note?.trim() || null,
     };
 
     const updated = await context.supabase

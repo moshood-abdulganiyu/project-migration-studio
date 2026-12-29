@@ -49,7 +49,7 @@ export const Route = createFileRoute("/_authenticated/employer/jobs/$id/matches"
 function Screen() {
   const params = Route.useParams();
   return (
-    <DashboardShell role="employer" activeItem="Job postings">
+    <DashboardShell role="employer" activeItem="Recommended candidates">
       <EmployerJobMatchesView jobId={params.id} />
     </DashboardShell>
   );

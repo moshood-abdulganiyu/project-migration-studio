@@ -57,6 +57,8 @@ export type UploadedDocMeta = {
   name: string;
   size_bytes: number;
   uploaded_at: string;
+  mime_type?: string | undefined;
+  data_url?: string | undefined;
 };
 
 export type CompanyMetadata = {
@@ -127,6 +129,8 @@ const metaSchema = z.object({
       name: z.string().max(200),
       size_bytes: z.number().nonnegative(),
       uploaded_at: z.string(),
+      mime_type: z.string().max(120).optional(),
+      data_url: z.string().max(3_000_000).optional(),
     })
     .nullable()
     .catch(null),
@@ -135,6 +139,8 @@ const metaSchema = z.object({
       name: z.string().max(200),
       size_bytes: z.number().nonnegative(),
       uploaded_at: z.string(),
+      mime_type: z.string().max(120).optional(),
+      data_url: z.string().max(3_000_000).optional(),
     })
     .nullable()
     .catch(null),
@@ -246,6 +252,8 @@ export const verificationSubmissionSchema = z.object({
       name: z.string().min(1).max(200),
       size_bytes: z.number().positive().max(10 * 1024 * 1024),
       uploaded_at: z.string(),
+      mime_type: z.string().max(120).optional(),
+      data_url: z.string().max(3_000_000).optional(),
     })
     .nullable(),
   auth_letter: z
@@ -253,6 +261,8 @@ export const verificationSubmissionSchema = z.object({
       name: z.string().min(1).max(200),
       size_bytes: z.number().positive().max(10 * 1024 * 1024),
       uploaded_at: z.string(),
+      mime_type: z.string().max(120).optional(),
+      data_url: z.string().max(3_000_000).optional(),
     })
     .nullable(),
   work_email_code: z.string().trim().max(12).optional(),

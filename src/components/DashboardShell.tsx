@@ -1,26 +1,35 @@
 import { useState, type ReactNode } from "react";
 import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   ArrowRight,
+  BarChart3,
+  Bell,
   Bookmark,
   BriefcaseBusiness,
   Building2,
+  CalendarDays,
+  Check,
   CheckCircle2,
-  ClipboardList,
   FileText,
+  Flag,
   LayoutDashboard,
-  ListChecks,
   LogOut,
-  ScrollText,
+  MessageSquare,
+  Plus,
   Search,
   ShieldCheck,
+  UserCheck,
   UserRound,
   UsersRound,
 } from "lucide-react";
 import { Brand } from "./Brand";
 import { supabase } from "@/integrations/supabase/client";
 import { dashboardPaths, type AccountRole } from "@/lib/dashboard-access";
+import { adminNavCountsOptions, employerHeaderOptions } from "@/lib/company.queries";
+import { markEmployerNotificationsRead } from "@/lib/company.functions";
 
 const authenticatedRoute = getRouteApi("/_authenticated");
 const content = {
@@ -66,9 +75,13 @@ const content = {
       "Create vacancies with clear requirements. Verified companies can publish roles.",
     icon: BriefcaseBusiness,
     nav: [
+      { label: "Vacancies", icon: BriefcaseBusiness, to: "/employer/jobs" },
+      { label: "Post a job", icon: Plus, to: "/employer/jobs/new" },
+      { label: "Recommended candidates", icon: UserCheck, to: "/employer/jobs" },
+      { label: "Applicants", icon: UsersRound },
+      { label: "Interviews", icon: CalendarDays },
+      { label: "Messages", icon: MessageSquare },
       { label: "Company profile", icon: Building2, to: "/employer/company" },
-      { label: "Job postings", icon: ClipboardList, to: "/employer/jobs" },
-      { label: "Candidates", icon: UsersRound },
     ],
     cards: [
       {
@@ -98,26 +111,34 @@ const content = {
       "Core profile and vacancy tools are now available to job seekers and employers.",
     icon: ShieldCheck,
     nav: [
-      { label: "Company verification", icon: Building2, to: "/admin/verification" },
-      { label: "Skills taxonomy", icon: ListChecks },
-      { label: "Platform oversight", icon: ScrollText },
+      { label: "Accounts", icon: UsersRound },
+      { label: "Roles and permissions", icon: ShieldCheck },
+      {
+        label: "Employer verification",
+        icon: Building2,
+        to: "/admin/verification",
+        countKey: "employers_waiting",
+      },
+      { label: "Job moderation", icon: BriefcaseBusiness, countKey: "jobs_to_review" },
+      { label: "Complaints", icon: Flag, countKey: "open_complaints" },
+      { label: "Activity and reports", icon: BarChart3 },
     ],
     cards: [
       {
-        title: "Company verification",
-        description: "Review organisations before they publish hiring opportunities.",
+        title: "Employer verification",
+        description: "Review organisations against the CAC register before vacancies go live.",
         phase: "Verification",
         to: "/admin/verification",
       },
       {
-        title: "Skills taxonomy",
-        description: "Maintain standard skills and synonyms for clearer matching.",
-        phase: "Taxonomy management",
+        title: "Job moderation",
+        description: "Review flagged postings and first-time employer vacancies.",
+        phase: "Moderation",
       },
       {
-        title: "Platform oversight",
-        description: "Review accounts, reports and the platform audit trail.",
-        phase: "Moderation",
+        title: "Complaints & audit log",
+        description: "Handle reports from job seekers and employers with a full audit trail.",
+        phase: "Trust & safety",
       },
     ],
   },
@@ -135,49 +156,211 @@ export function DashboardShell({
   const { account } = authenticatedRoute.useRouteContext();
   const view = content[role];
   const Icon = view.icon;
-  const initials = (account.email || view.label).slice(0, 2).toUpperCase();
+  const isAdmin = role === "admin";
+  const isEmployer = role === "employer";
+  const [notifOpen, setNotifOpen] = useState(false);
+  const qc = useQueryClient();
+
+  const { data: adminCounts } = useQuery({
+    ...adminNavCountsOptions(),
+    enabled: isAdmin,
+  });
+
+  const { data: employerHeader } = useQuery({
+    ...employerHeaderOptions(),
+    enabled: isEmployer,
+  });
+
+  const markReadFn = useServerFn(markEmployerNotificationsRead);
+  const markReadMutation = useMutation({
+    mutationFn: () => markReadFn(),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["employer", "header"] }),
+        qc.invalidateQueries({ queryKey: ["employer", "overview"] }),
+      ]);
+      toast.success("Notifications marked as read");
+    },
+  });
+
+  const displayName = isEmployer && employerHeader?.owner_name ? employerHeader.owner_name : "";
+  const initials = (
+    displayName
+      ? displayName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0]?.toUpperCase() ?? "")
+          .join("")
+      : (account.email || view.label).slice(0, 2).toUpperCase()
+  );
+
+  const companyMonogram = (employerHeader?.company.name || "CO")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
+  const overviewLabel = isAdmin ? "Dashboard" : "Overview";
 
   return (
-    <div className="recruit-dashboard">
-      <header className="recruit-topbar">
-        <Brand />
-        <div className="recruit-account">
-          <span className="recruit-avatar" aria-hidden="true">
-            {initials}
-          </span>
-          <span className="recruit-account-copy">
-            <strong>{view.label}</strong>
-            <small>{account.email}</small>
-          </span>
+    <div className={`recruit-dashboard${isAdmin ? " recruit-dashboard-admin" : ""}`}>
+      <header className={`recruit-topbar${isAdmin ? " recruit-topbar-admin" : ""}`}>
+        <div className="recruit-brand-group">
+          <Brand inverse={isAdmin} />
+          {isAdmin && <span className="admin-role-pill">Admin</span>}
+          {isEmployer && <span className="employer-role-pill">Employer</span>}
+        </div>
+        <div className="recruit-topbar-right">
+          {isAdmin && (
+            <span className="admin-status-pill">
+              <span className="admin-status-dot" aria-hidden="true" />
+              All systems normal
+            </span>
+          )}
+
+          {isEmployer && employerHeader && (
+            <>
+              <Link className="emp-company-chip" to="/employer/company">
+                <span className="emp-company-monogram" aria-hidden="true">
+                  {companyMonogram}
+                </span>
+                <span className="emp-company-chip-name">{employerHeader.company.name}</span>
+                {employerHeader.company.verified && (
+                  <span
+                    className="emp-verified-check"
+                    title="Verified employer"
+                    aria-label="Verified"
+                  >
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                )}
+              </Link>
+
+              <div className="emp-notif-wrap">
+                <button
+                  type="button"
+                  className="emp-notif-btn"
+                  aria-label={`Notifications${employerHeader.unread_count > 0 ? `, ${employerHeader.unread_count} unread` : ""}`}
+                  aria-expanded={notifOpen}
+                  onClick={() => setNotifOpen((open) => !open)}
+                >
+                  <Bell size={18} />
+                  {employerHeader.unread_count > 0 && (
+                    <span className="emp-notif-badge" aria-hidden="true">
+                      {employerHeader.unread_count}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="emp-notif-popover" role="region" aria-label="Notifications">
+                    <div className="emp-notif-head">
+                      <strong>Notifications</strong>
+                      {employerHeader.notifications.some((n) => !n.read_at && !n.synthetic) && (
+                        <button
+                          type="button"
+                          className="a04-undo-btn"
+                          disabled={markReadMutation.isPending}
+                          onClick={() => markReadMutation.mutate()}
+                        >
+                          Mark all read
+                        </button>
+                      )}
+                    </div>
+                    {employerHeader.notifications.length === 0 ? (
+                      <p className="emp-notif-empty">You&apos;re all caught up. No notifications yet.</p>
+                    ) : (
+                      <ul className="emp-notif-list">
+                        {employerHeader.notifications.map((n) => (
+                          <li key={n.id} className={n.read_at ? "" : "is-unread"}>
+                            <strong>{n.title}</strong>
+                            <p>{n.body}</p>
+                            <small>{new Date(n.created_at).toLocaleDateString("en-NG")}</small>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="emp-notif-foot">
+                      <Link
+                        to="/employer/company"
+                        className="me-inline-link"
+                        onClick={() => setNotifOpen(false)}
+                      >
+                        Company verification status
+                      </Link>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          <div className="recruit-account">
+            <span
+              className={`recruit-avatar${
+                isAdmin ? " recruit-avatar-admin" : isEmployer ? " recruit-avatar-employer" : ""
+              }`}
+              aria-hidden="true"
+            >
+              {initials}
+            </span>
+            {!isEmployer && (
+              <span className="recruit-account-copy">
+                <strong>{isAdmin ? "Super admin" : view.label}</strong>
+                <small>{account.email}</small>
+              </span>
+            )}
+          </div>
         </div>
       </header>
 
       <aside className="recruit-sidebar">
-        <div className="recruit-role">
-          <Icon size={18} />
-          {view.label} workspace
-        </div>
-        <nav aria-label="Workspace navigation">
+        {!isAdmin && !isEmployer && (
+          <div className="recruit-role">
+            <Icon size={18} />
+            {view.label} workspace
+          </div>
+        )}
+        <nav aria-label={isAdmin ? "Admin" : "Workspace navigation"}>
           <Link
             to={dashboardPaths[role]}
-            className={activeItem === "Overview" ? "recruit-nav-active" : ""}
-            aria-current={activeItem === "Overview" ? "page" : undefined}
+            className={
+              activeItem === "Overview" || activeItem === "Dashboard" ? "recruit-nav-active" : ""
+            }
+            aria-current={
+              activeItem === "Overview" || activeItem === "Dashboard" ? "page" : undefined
+            }
           >
             <LayoutDashboard size={18} />
-            <span>Overview</span>
+            <span>{overviewLabel}</span>
           </Link>
           {view.nav.map((item) => {
             const NavIcon = item.icon;
+            const badgeCount =
+              isAdmin && "countKey" in item && adminCounts ? adminCounts[item.countKey] : null;
             if ("to" in item) {
+              const isNavActive =
+                activeItem === item.label ||
+                (item.label === "Vacancies" && activeItem === "Job postings");
               return (
                 <Link
                   to={item.to}
-                  className={activeItem === item.label ? "recruit-nav-active" : ""}
-                  aria-current={activeItem === item.label ? "page" : undefined}
+                  className={isNavActive ? "recruit-nav-active" : ""}
+                  aria-current={isNavActive ? "page" : undefined}
                   key={item.label}
                 >
                   <NavIcon size={18} />
                   <span>{item.label}</span>
+                  {badgeCount !== null && badgeCount > 0 && (
+                    <span
+                      className="admin-nav-count"
+                      aria-label={`${badgeCount} waiting`}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
                 </Link>
               );
             }
@@ -185,17 +368,33 @@ export function DashboardShell({
               <span className="recruit-nav-upcoming" aria-disabled="true" key={item.label}>
                 <NavIcon size={18} />
                 <span>{item.label}</span>
-                <small>Soon</small>
+                {badgeCount !== null && badgeCount > 0 ? (
+                  <span
+                    className="admin-nav-count"
+                    aria-label={`${badgeCount} waiting`}
+                  >
+                    {badgeCount}
+                  </span>
+                ) : (
+                  <small>Soon</small>
+                )}
               </span>
             );
           })}
         </nav>
+        {isAdmin && (
+          <div className="admin-audit-note">
+            Every admin action is recorded in the audit log, with who did it and when.
+          </div>
+        )}
         <div className="recruit-sidebar-bottom">
-          <p>
-            Thoughtful matches.
-            <br />
-            Human decisions.
-          </p>
+          {!isAdmin && (
+            <p>
+              Thoughtful matches.
+              <br />
+              Human decisions.
+            </p>
+          )}
           <DashboardSignOut />
         </div>
       </aside>
