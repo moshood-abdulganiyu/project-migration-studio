@@ -1,0 +1,146 @@
+{
+  "description": "20 synthetic candidate-job pairs across five role families. Expected relative order is a Phase 6 regression oracle to validate against the Phase 4 deterministic matcher before release.",
+  "warning": "These are synthetic fixtures, not observed candidate data. They must be expanded with explicit skill, education, experience and certification evidence and run through the actual Phase 4 scoring module; this repository snapshot currently contains no matching/scoring module.",
+  "pairs": [
+    {
+      "job_fixture": "software-engineer",
+      "candidate_fixture": "candidate-full-stack",
+      "expected_rank": 1,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "software-engineer",
+      "candidate_fixture": "candidate-react",
+      "expected_rank": 2,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "software-engineer",
+      "candidate_fixture": "candidate-python",
+      "expected_rank": 3,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "software-engineer",
+      "candidate_fixture": "candidate-entry",
+      "expected_rank": 4,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "data-analyst",
+      "candidate_fixture": "candidate-sql-bi",
+      "expected_rank": 1,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "data-analyst",
+      "candidate_fixture": "candidate-statistics",
+      "expected_rank": 2,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "data-analyst",
+      "candidate_fixture": "candidate-python",
+      "expected_rank": 3,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "data-analyst",
+      "candidate_fixture": "candidate-entry",
+      "expected_rank": 4,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "finance-officer",
+      "candidate_fixture": "candidate-accounting",
+      "expected_rank": 1,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "finance-officer",
+      "candidate_fixture": "candidate-audit",
+      "expected_rank": 2,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "finance-officer",
+      "candidate_fixture": "candidate-data",
+      "expected_rank": 3,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "finance-officer",
+      "candidate_fixture": "candidate-entry",
+      "expected_rank": 4,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "operations-manager",
+      "candidate_fixture": "candidate-operations",
+      "expected_rank": 1,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "operations-manager",
+      "candidate_fixture": "candidate-projects",
+      "expected_rank": 2,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "operations-manager",
+      "candidate_fixture": "candidate-finance",
+      "expected_rank": 3,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "operations-manager",
+      "candidate_fixture": "candidate-entry",
+      "expected_rank": 4,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "product-designer",
+      "candidate_fixture": "candidate-ux-research",
+      "expected_rank": 1,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "product-designer",
+      "candidate_fixture": "candidate-ui",
+      "expected_rank": 2,
+      "expected_essentials_met": true,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "product-designer",
+      "candidate_fixture": "candidate-frontend",
+      "expected_rank": 3,
+      "expected_essentials_met": false,
+      "synthetic": true
+    },
+    {
+      "job_fixture": "product-designer",
+      "candidate_fixture": "candidate-entry",
+      "expected_rank": 4,
+      "expected_essentials_met": false,
+      "synthetic": true
+    }
+  ]
+}

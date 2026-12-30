@@ -145,8 +145,12 @@ export const extractCv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(z.object({ resumeId: z.uuid(), consent: z.literal(true) }))
   .handler(async ({ context, data }) => {
-    const { requireActiveRole } = await import("./phase-two.server");
+    const { consumeCvExtractionQuota, requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "job_seeker");
+    // Consume the shared database quota before reading the private file or calling AI.
+    // The quota function is service-role only, so it needs the server client.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await consumeCvExtractionQuota(supabaseAdmin, context.userId);
 
     const resume = await context.supabase
       .from("resumes")

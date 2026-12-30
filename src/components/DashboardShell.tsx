@@ -10,7 +10,6 @@ import {
   ClipboardList,
   FileText,
   LayoutDashboard,
-  ListChecks,
   LogOut,
   ScrollText,
   Search,
@@ -96,25 +95,14 @@ const content = {
       "Core profile and vacancy tools are now available to job seekers and employers.",
     icon: ShieldCheck,
     nav: [
-      { label: "Company verification", icon: Building2 },
-      { label: "Skills taxonomy", icon: ListChecks },
-      { label: "Platform oversight", icon: ScrollText },
+      { label: "Platform oversight", icon: ScrollText, to: "/admin/dashboard" },
     ],
     cards: [
       {
-        title: "Company verification",
-        description: "Review organisations before they publish hiring opportunities.",
-        phase: "Verification",
-      },
-      {
-        title: "Skills taxonomy",
-        description: "Maintain standard skills and synonyms for clearer matching.",
-        phase: "Taxonomy management",
-      },
-      {
         title: "Platform oversight",
-        description: "Review accounts, reports and the platform audit trail.",
-        phase: "Moderation",
+        description: "Review reports, moderate job listings and inspect recorded activity.",
+        phase: "Administration",
+        to: "/admin/dashboard",
       },
     ],
   },

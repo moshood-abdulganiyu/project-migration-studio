@@ -16,3 +16,38 @@ export function readDocx(bytes:Uint8Array) {
  if(!doc || !zip['[Content_Types].xml']) throw new Error('The file is not a valid DOCX document.');
  return strFromU8(doc).replace(/<\/w:p>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').slice(0,60000);
 }
+
+
+/**
+ * Consume one CV extraction attempt from a database-backed rolling-hour quota.
+ * The RPC must be installed by Lovable before extraction is enabled. We fail
+ * closed when it is missing or returns an unexpected payload.
+ */
+export async function consumeCvExtractionQuota(
+  db: SupabaseClient<Database>,
+  userId: string,
+): Promise<void> {
+  // Call as a method: supabase-js rpc() needs its client as `this`.
+  const client = db as unknown as {
+    rpc(
+      name: string,
+      args: Record<string, unknown>,
+    ): PromiseLike<{ data: unknown; error: { message: string } | null }>;
+  };
+  const result = await client.rpc("consume_cv_extraction_quota", { p_user_id: userId });
+  if (result.error) {
+    console.error("CV extraction quota check failed.", result.error.message);
+    throw new Error("CV extraction is temporarily unavailable. Please try again later.");
+  }
+
+  const payload = Array.isArray(result.data) ? result.data[0] : result.data;
+  if (!payload || typeof payload !== "object" || !("allowed" in payload)) {
+    throw new Error("CV extraction is temporarily unavailable. Please try again later.");
+  }
+
+  const quota = payload as { allowed: boolean; retry_after_seconds?: number };
+  if (quota.allowed !== true) {
+    const minutes = Math.max(1, Math.ceil((quota.retry_after_seconds ?? 3600) / 60));
+    throw new Error(`You have reached the CV extraction limit. Try again in about ${minutes} minute(s).`);
+  }
+}

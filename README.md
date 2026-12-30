@@ -9,6 +9,7 @@ A responsive recruitment platform with explainable matching, job seeker and empl
 - Authenticated, role-aware account page at `/workspace`
 - Job seeker profile at `/seeker/profile`, including private CV upload, optional AI extraction, and review-before-save profile editing
 - Employer vacancy management at `/employer/jobs`, including structured essential/preferred requirements and draft-only access while company verification is pending
+- Administrator oversight at `/admin/dashboard`, including report review, job moderation, account visibility and audit-log review
 - User-managed Supabase email authentication, recruitment tables, row-level access rules and private resume storage
 
 Existing records and users from the original project are not included yet. Their migration remains pending until sanitized exports are supplied.
@@ -23,6 +24,10 @@ bun run dev
 ```
 
 The connected Supabase project is `smart-web-app` (`vrpuykqcjkvmdagdvnyt`). Lovable manages its public browser configuration in `.env` and the generated client. The service-role credential stays server-only in managed environment variables; never commit it.
+
+## Phase 6 notes
+
+See [`docs/phase-6-implementation-status.md`](docs/phase-6-implementation-status.md) for implemented administration features, database-side dependencies and the remaining QA checklist.
 
 ## Validation
 
