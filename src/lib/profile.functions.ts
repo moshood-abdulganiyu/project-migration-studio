@@ -21,7 +21,7 @@ export const getProfile = createServerFn({ method: "GET" })
     const userId = context.userId;
     const main = await db
       .from("seeker_profiles")
-      .select("headline,summary,location,preferences,updated_at")
+      .select("headline,summary,location,visibility,preferences,updated_at")
       .eq("id", userId)
       .single();
     if (main.error) throw new Error("Could not load your profile.");
@@ -81,6 +81,7 @@ export const getProfile = createServerFn({ method: "GET" })
         skills: mergedSkills,
       },
       customSkills,
+      visibility: main.data.visibility,
       version: main.data.updated_at,
       resume: resumes.data?.[0] ?? null,
     };
@@ -310,4 +311,28 @@ export const saveProfile = createServerFn({ method: "POST" })
     }
 
     return { saved: true, customSkills };
+  });
+
+export const updateSeekerVisibility = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      visibility: z.enum(["public", "employers_on_apply", "hidden"]),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { requireActiveRole } = await import("./phase-two.server");
+    await requireActiveRole(context.supabase, context.userId, "job_seeker");
+
+    const updated = await context.supabase
+      .from("seeker_profiles")
+      .update({ visibility: data.visibility })
+      .eq("id", context.userId)
+      .select("visibility,updated_at")
+      .single();
+
+    if (updated.error) {
+      throw new Error("Could not update your profile visibility. Please try again.");
+    }
+    return updated.data;
   });

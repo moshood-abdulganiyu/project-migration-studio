@@ -4,7 +4,15 @@ import {
   getEmployerHeaderData,
   getEmployerOverview,
 } from "./company.functions";
-import { getAdminNavCounts, getAdminVerificationQueue } from "./admin.functions";
+import {
+  getAdminAccounts,
+  getAdminComplaints,
+  getAdminDashboard,
+  getAdminJobModeration,
+  getAdminNavCounts,
+  getAdminReportsAndAudit,
+  getAdminVerificationQueue,
+} from "./admin.functions";
 
 export const companyProfileOptions = () =>
   queryOptions({
@@ -39,4 +47,39 @@ export const adminNavCountsOptions = () =>
     queryKey: ["admin", "nav-counts"],
     queryFn: () => getAdminNavCounts(),
     staleTime: 15_000,
+  });
+
+export const adminDashboardOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "dashboard"],
+    queryFn: () => getAdminDashboard(),
+    staleTime: 0,
+  });
+
+export const adminAccountsOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "accounts"],
+    queryFn: () => getAdminAccounts(),
+    staleTime: 0,
+  });
+
+export const adminJobModerationOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "moderation"],
+    queryFn: () => getAdminJobModeration(),
+    staleTime: 0,
+  });
+
+export const adminComplaintsOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "complaints"],
+    queryFn: () => getAdminComplaints(),
+    staleTime: 0,
+  });
+
+export const adminReportsOptions = () =>
+  queryOptions({
+    queryKey: ["admin", "reports"],
+    queryFn: () => getAdminReportsAndAudit(),
+    staleTime: 0,
   });

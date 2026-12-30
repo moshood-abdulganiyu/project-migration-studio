@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { UploadCloud, ShieldCheck, FileText, CheckCircle2, Plus, X } from "lucide-react";
-import { uploadCv, extractCv, saveProfile } from "@/lib/profile.functions";
+import { uploadCv, extractCv, saveProfile, updateSeekerVisibility } from "@/lib/profile.functions";
 import { profileOptions, skillsOptions } from "@/lib/phase-two.queries";
 import {
   DOCX_MIME,
@@ -24,6 +24,9 @@ export function ProfileEditor() {
   const { data: skills } = useSuspenseQuery(skillsOptions());
   const [draft, setDraft] = useState<ProfileDraft>(loaded.profile);
   const [resume, setResume] = useState(loaded.resume);
+  const [visibility, setVisibility] = useState<"public" | "employers_on_apply" | "hidden">(
+    "visibility" in loaded && loaded.visibility ? loaded.visibility : "employers_on_apply",
+  );
   const [reviewed, setReviewed] = useState(false);
   const [consent, setConsent] = useState(false);
   const [note, setNote] = useState("");
@@ -36,6 +39,30 @@ export function ProfileEditor() {
   const upload = useServerFn(uploadCv);
   const extract = useServerFn(extractCv);
   const save = useServerFn(saveProfile);
+  const setVisibilityFn = useServerFn(updateSeekerVisibility);
+
+  const visibilityMutation = useMutation({
+    mutationFn: setVisibilityFn,
+    onSuccess: async (res) => {
+      setVisibility(res.visibility);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["profile"] }),
+        qc.invalidateQueries({ queryKey: ["seeker", "overview"] }),
+      ]);
+      const label =
+        res.visibility === "public"
+          ? "Visible to employers"
+          : res.visibility === "hidden"
+            ? "Profile hidden"
+            : "Only employers you apply to";
+      toast.success("Visibility updated", { description: label });
+    },
+    onError: (err) => {
+      toast.error("Could not update visibility", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    },
+  });
 
   const uploadMutation = useMutation({
     mutationFn: upload,
@@ -202,6 +229,81 @@ export function ProfileEditor() {
       </div>
       <div className="p2-profile-layout">
         <div>
+          <section className="p2-panel">
+            <div className="e02-card-head">
+              <h2>Profile visibility</h2>
+              <span
+                className={`me-essentials-pill ${
+                  visibility === "public"
+                    ? "me-essentials-ok"
+                    : visibility === "hidden"
+                      ? "me-essentials-warn"
+                      : "a04-pill-info"
+                }`}
+              >
+                {visibility === "public"
+                  ? "Visible to employers"
+                  : visibility === "hidden"
+                    ? "Hidden"
+                    : "Only on apply"}
+              </span>
+            </div>
+            <p>
+              Choose who can see your profile. Employers you apply to always see the details and CV
+              you send them.
+            </p>
+            <div className="j10-vis-group" role="radiogroup" aria-label="Profile visibility">
+              {(
+                [
+                  {
+                    value: "public",
+                    label: "Visible to employers",
+                    hint: "Verified employers searching for candidates can discover your profile in matches.",
+                  },
+                  {
+                    value: "employers_on_apply",
+                    label: "Only employers I apply to",
+                    hint: "Your profile stays out of searches. An employer sees it only after you apply.",
+                  },
+                  {
+                    value: "hidden",
+                    label: "Hidden",
+                    hint: "No employer can find or view your profile. Existing applications stay open.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = visibility === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={visibilityMutation.isPending}
+                    className={`j10-vis-option${selected ? " is-selected" : ""}`}
+                    onClick={() => visibilityMutation.mutate({ data: { visibility: opt.value } })}
+                  >
+                    <span className="j10-radio-dot" aria-hidden="true" />
+                    <span>
+                      <strong>{opt.label}</strong>
+                      <small>{opt.hint}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="j10-vis-summary">
+              <strong>What employers can see now</strong>
+              <p>
+                {visibility === "public"
+                  ? "Verified employers can see your headline, skills, experience and education in recommended candidates."
+                  : visibility === "hidden"
+                    ? "Your job search is paused. Nobody can discover your profile in searches."
+                    : "Nobody, until you apply. Then that employer sees your profile and CV."}
+              </p>
+            </div>
+          </section>
+
           <section className="p2-panel">
             <h2>Your CV</h2>
             <div

@@ -30,6 +30,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { dashboardPaths, type AccountRole } from "@/lib/dashboard-access";
 import { adminNavCountsOptions, employerHeaderOptions } from "@/lib/company.queries";
 import { markEmployerNotificationsRead } from "@/lib/company.functions";
+import { seekerHeaderOptions } from "@/lib/seeker.queries";
+import { markSeekerNotificationsRead } from "@/lib/seeker.functions";
 
 const authenticatedRoute = getRouteApi("/_authenticated");
 const content = {
@@ -42,9 +44,10 @@ const content = {
     icon: UserRound,
     nav: [
       { label: "Find matches", icon: Search, to: "/seeker/matches" },
-      { label: "Jobs for you", icon: BriefcaseBusiness },
-      { label: "Applications", icon: FileText },
-      { label: "Saved jobs", icon: Bookmark },
+      { label: "Jobs for you", icon: BriefcaseBusiness, to: "/seeker/matches" },
+      { label: "Search jobs", icon: Search, to: "/seeker/matches" },
+      { label: "Applications", icon: FileText, to: "/seeker/applications" },
+      { label: "Saved jobs", icon: Bookmark, to: "/seeker/saved" },
       { label: "Profile", icon: UserRound, to: "/seeker/profile" },
     ],
     cards: [
@@ -78,8 +81,8 @@ const content = {
       { label: "Vacancies", icon: BriefcaseBusiness, to: "/employer/jobs" },
       { label: "Post a job", icon: Plus, to: "/employer/jobs/new" },
       { label: "Recommended candidates", icon: UserCheck, to: "/employer/jobs" },
-      { label: "Applicants", icon: UsersRound },
-      { label: "Interviews", icon: CalendarDays },
+      { label: "Applicants", icon: UsersRound, to: "/employer/applicants" },
+      { label: "Interviews", icon: CalendarDays, to: "/employer/interviews" },
       { label: "Messages", icon: MessageSquare },
       { label: "Company profile", icon: Building2, to: "/employer/company" },
     ],
@@ -111,7 +114,7 @@ const content = {
       "Core profile and vacancy tools are now available to job seekers and employers.",
     icon: ShieldCheck,
     nav: [
-      { label: "Accounts", icon: UsersRound },
+      { label: "Accounts", icon: UsersRound, to: "/admin/accounts" },
       { label: "Roles and permissions", icon: ShieldCheck },
       {
         label: "Employer verification",
@@ -119,9 +122,19 @@ const content = {
         to: "/admin/verification",
         countKey: "employers_waiting",
       },
-      { label: "Job moderation", icon: BriefcaseBusiness, countKey: "jobs_to_review" },
-      { label: "Complaints", icon: Flag, countKey: "open_complaints" },
-      { label: "Activity and reports", icon: BarChart3 },
+      {
+        label: "Job moderation",
+        icon: BriefcaseBusiness,
+        to: "/admin/moderation",
+        countKey: "jobs_to_review",
+      },
+      {
+        label: "Complaints",
+        icon: Flag,
+        to: "/admin/complaints",
+        countKey: "open_complaints",
+      },
+      { label: "Activity and reports", icon: BarChart3, to: "/admin/reports" },
     ],
     cards: [
       {
@@ -134,11 +147,13 @@ const content = {
         title: "Job moderation",
         description: "Review flagged postings and first-time employer vacancies.",
         phase: "Moderation",
+        to: "/admin/moderation",
       },
       {
         title: "Complaints & audit log",
         description: "Handle reports from job seekers and employers with a full audit trail.",
         phase: "Trust & safety",
+        to: "/admin/complaints",
       },
     ],
   },
@@ -158,6 +173,7 @@ export function DashboardShell({
   const Icon = view.icon;
   const isAdmin = role === "admin";
   const isEmployer = role === "employer";
+  const isSeeker = role === "job_seeker";
   const [notifOpen, setNotifOpen] = useState(false);
   const qc = useQueryClient();
 
@@ -169,6 +185,11 @@ export function DashboardShell({
   const { data: employerHeader } = useQuery({
     ...employerHeaderOptions(),
     enabled: isEmployer,
+  });
+
+  const { data: seekerHeader } = useQuery({
+    ...seekerHeaderOptions(),
+    enabled: isSeeker,
   });
 
   const markReadFn = useServerFn(markEmployerNotificationsRead);
@@ -183,7 +204,24 @@ export function DashboardShell({
     },
   });
 
-  const displayName = isEmployer && employerHeader?.owner_name ? employerHeader.owner_name : "";
+  const markSeekerReadFn = useServerFn(markSeekerNotificationsRead);
+  const markSeekerReadMutation = useMutation({
+    mutationFn: () => markSeekerReadFn(),
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["seeker", "header"] }),
+        qc.invalidateQueries({ queryKey: ["seeker", "overview"] }),
+      ]);
+      toast.success("Notifications marked as read");
+    },
+  });
+
+  const displayName =
+    isEmployer && employerHeader?.owner_name
+      ? employerHeader.owner_name
+      : isSeeker && seekerHeader?.full_name
+        ? seekerHeader.full_name
+        : "";
   const initials = (
     displayName
       ? displayName
@@ -297,6 +335,67 @@ export function DashboardShell({
             </>
           )}
 
+          {isSeeker && seekerHeader && (
+            <div className="emp-notif-wrap">
+              <button
+                type="button"
+                className="emp-notif-btn"
+                aria-label={`Notifications${seekerHeader.unread_count > 0 ? `, ${seekerHeader.unread_count} unread` : ""}`}
+                aria-expanded={notifOpen}
+                onClick={() => setNotifOpen((open) => !open)}
+              >
+                <Bell size={18} />
+                {seekerHeader.unread_count > 0 && (
+                  <span className="emp-notif-badge" aria-hidden="true">
+                    {seekerHeader.unread_count}
+                  </span>
+                )}
+              </button>
+
+              {notifOpen && (
+                <div className="emp-notif-popover" role="region" aria-label="Notifications">
+                  <div className="emp-notif-head">
+                    <strong>Notifications</strong>
+                    {seekerHeader.unread_count > 0 && (
+                      <button
+                        type="button"
+                        className="a04-undo-btn"
+                        disabled={markSeekerReadMutation.isPending}
+                        onClick={() => markSeekerReadMutation.mutate()}
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+                  {seekerHeader.notifications.length === 0 ? (
+                    <p className="emp-notif-empty">
+                      You&apos;re all caught up. No notifications yet.
+                    </p>
+                  ) : (
+                    <ul className="emp-notif-list">
+                      {seekerHeader.notifications.map((n) => (
+                        <li key={n.id} className={n.read_at ? "" : "is-unread"}>
+                          <strong>{n.title}</strong>
+                          <p>{n.body}</p>
+                          <small>{new Date(n.created_at).toLocaleDateString("en-NG")}</small>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <div className="emp-notif-foot">
+                    <Link
+                      to="/seeker/applications"
+                      className="me-inline-link"
+                      onClick={() => setNotifOpen(false)}
+                    >
+                      View my applications
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
           <div className="recruit-account">
             <span
               className={`recruit-avatar${
@@ -306,7 +405,7 @@ export function DashboardShell({
             >
               {initials}
             </span>
-            {!isEmployer && (
+            {!isEmployer && !isSeeker && (
               <span className="recruit-account-copy">
                 <strong>{isAdmin ? "Super admin" : view.label}</strong>
                 <small>{account.email}</small>

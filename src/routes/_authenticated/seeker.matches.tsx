@@ -1,9 +1,12 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowRight,
+  Bookmark,
   Building2,
   CheckCircle2,
   MapPin,
@@ -13,6 +16,7 @@ import {
 import { DashboardShell } from "@/components/DashboardShell";
 import { MatchExplanation } from "@/components/MatchExplanation";
 import { seekerMatchesOptions } from "@/lib/matching.queries";
+import { applyToJob, toggleSavedJob } from "@/lib/seeker.functions";
 import { dashboardHead, dashboardRedirect } from "@/lib/dashboard-access";
 
 export const Route = createFileRoute("/_authenticated/seeker/matches")({
@@ -65,6 +69,43 @@ function SeekerMatchesView() {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterMode>("all");
   const [selectedId, setSelectedId] = useState<string | null>(data.items[0]?.job.id ?? null);
+  const qc = useQueryClient();
+  const saveFn = useServerFn(toggleSavedJob);
+  const applyFn = useServerFn(applyToJob);
+
+  const saveMutation = useMutation({
+    mutationFn: saveFn,
+    onSuccess: async (res) => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["matches", "seeker"] }),
+        qc.invalidateQueries({ queryKey: ["seeker"] }),
+      ]);
+      toast.success(res.saved ? "Job saved" : "Removed from saved jobs");
+    },
+    onError: (err) => {
+      toast.error("Could not update saved job", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    },
+  });
+
+  const applyMutation = useMutation({
+    mutationFn: applyFn,
+    onSuccess: async () => {
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["matches", "seeker"] }),
+        qc.invalidateQueries({ queryKey: ["seeker"] }),
+      ]);
+      toast.success("Application sent", {
+        description: "Track it anytime in Applications.",
+      });
+    },
+    onError: (err) => {
+      toast.error("Could not submit application", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    },
+  });
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -255,7 +296,47 @@ function SeekerMatchesView() {
                     .join(" · ")}
                 />
                 <article className="p2-panel match-description">
-                  <h3>About this role</h3>
+                  <div className="e02-card-head">
+                    <h3 style={{ margin: 0 }}>About this role</h3>
+                    <div className="p2-actions">
+                      <button
+                        type="button"
+                        className="button button-quiet"
+                        style={{ borderColor: "var(--line)" }}
+                        disabled={saveMutation.isPending}
+                        onClick={() =>
+                          saveMutation.mutate({
+                            data: { jobId: active.job.id, save: !active.saved },
+                          })
+                        }
+                      >
+                        <Bookmark
+                          size={15}
+                          fill={active.saved ? "currentColor" : "none"}
+                        />
+                        {active.saved ? "Saved" : "Save job"}
+                      </button>
+                      {active.application_status ? (
+                        <span
+                          className="me-essentials-pill me-essentials-ok"
+                          style={{ textTransform: "capitalize" }}
+                        >
+                          {active.application_status}
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          className="button button-primary"
+                          disabled={applyMutation.isPending}
+                          onClick={() =>
+                            applyMutation.mutate({ data: { jobId: active.job.id } })
+                          }
+                        >
+                          {applyMutation.isPending ? "Applying…" : "Apply with my CV"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
                   <p>{active.job.description}</p>
                 </article>
               </>

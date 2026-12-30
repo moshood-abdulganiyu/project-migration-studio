@@ -17,10 +17,14 @@ vi.mock("@/lib/profile.functions", () => ({
   uploadCv: vi.fn(),
   extractCv: vi.fn(),
   saveProfile: vi.fn(),
+  updateSeekerVisibility: vi.fn(),
 }));
 vi.mock("@/lib/vacancy.functions", () => ({
   getVacancyWorkspace: vi.fn(),
   saveVacancy: vi.fn(),
+  setVacancyStatus: vi.fn(),
+  deleteDraftVacancy: vi.fn(),
+  extractJobDescriptionFile: vi.fn(),
 }));
 
 const renderProfile = (
