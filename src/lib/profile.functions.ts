@@ -92,7 +92,7 @@ export const getSkills = createServerFn({ method: "GET" })
 
 export const uploadCv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((value: unknown) => {
+  .inputValidator((value: unknown) => {
     if (!(value instanceof FormData)) throw new Error("Choose a CV file.");
 
     const file = value.get("file");
@@ -143,7 +143,7 @@ export const uploadCv = createServerFn({ method: "POST" })
 
 export const extractCv = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(z.object({ resumeId: z.uuid(), consent: z.literal(true) }))
+  .inputValidator(z.object({ resumeId: z.uuid(), consent: z.literal(true) }))
   .handler(async ({ context, data }) => {
     const { requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "job_seeker");
@@ -184,7 +184,7 @@ export const extractCv = createServerFn({ method: "POST" })
 
 export const saveProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(
+  .inputValidator(
     z.object({
       profile: profileSchema,
       reviewed: z.literal(true),
@@ -210,8 +210,8 @@ export const saveProfile = createServerFn({ method: "POST" })
         skills: skills.data.map((skill) => skill.id),
       },
       p_reviewed: data.reviewed,
-      p_resume_id: data.resumeId,
-      p_version: data.version,
+      ...(data.resumeId ? { p_resume_id: data.resumeId } : {}),
+      ...(data.version ? { p_version: data.version } : {}),
     });
     if (result.error) throw new Error(result.error.message);
 

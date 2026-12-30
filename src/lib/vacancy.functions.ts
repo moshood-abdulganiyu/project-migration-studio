@@ -5,7 +5,7 @@ import { validateCompanyStatus, vacancySchema } from "./phase-two";
 
 export const getVacancyWorkspace = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .validator(z.object({ id: z.uuid().nullable() }))
+  .inputValidator(z.object({ id: z.uuid().nullable() }))
   .handler(async ({ context, data }) => {
     const { requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "employer");
@@ -68,7 +68,7 @@ export const getVacancyWorkspace = createServerFn({ method: "GET" })
 
 export const saveVacancy = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator(
+  .inputValidator(
     z.object({
       vacancy: vacancySchema,
       id: z.uuid().nullable(),
@@ -92,8 +92,8 @@ export const saveVacancy = createServerFn({ method: "POST" })
 
     const result = await context.supabase.rpc("save_employer_vacancy", {
       p_data: data.vacancy,
-      p_job_id: data.id,
-      p_version: data.version,
+      ...(data.id ? { p_job_id: data.id } : {}),
+      ...(data.version ? { p_version: data.version } : {}),
     });
     if (result.error) throw new Error(result.error.message);
 

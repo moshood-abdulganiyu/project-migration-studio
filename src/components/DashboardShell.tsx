@@ -212,6 +212,20 @@ export function DashboardShell({
               </span>
             </section>
 
+            {role === "job_seeker" && (
+              <p>
+                <Link className="button button-primary" to="/seeker/profile">
+                  Set up your profile <ArrowRight size={16} />
+                </Link>
+              </p>
+            )}
+            {role === "employer" && (
+              <p>
+                <Link className="button button-primary" to="/employer/jobs">
+                  Manage job postings <ArrowRight size={16} />
+                </Link>
+              </p>
+            )}
             <section className="recruit-phase">
               <div>
                 <span className="recruit-phase-number">02</span>
@@ -238,13 +252,13 @@ export function DashboardShell({
                       <div>
                         <span>
                           {card.phase}
-                          {card.to ? " · Open" : " · Coming next"}
+                          {"to" in card ? " · Open" : " · Coming next"}
                         </span>
                         <ArrowRight size={17} />
                       </div>
                     </>
                   );
-                  return card.to ? (
+                  return "to" in card ? (
                     <Link className="recruit-card recruit-card-link" to={card.to} key={card.title}>
                       {content}
                     </Link>

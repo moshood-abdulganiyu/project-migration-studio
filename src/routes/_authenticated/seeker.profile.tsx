@@ -1,28 +1,41 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { DashboardShell } from "@/components/DashboardShell";
-import { SeekerProfilePage } from "@/components/phase-two/SeekerProfilePage";
-import { dashboardHead, dashboardRedirect } from "@/lib/dashboard-access";
-import { getProfile, getSkills } from "@/lib/profile.functions";
-
+import { ProfileEditor } from "@/components/ProfileEditor";
+import { profileOptions, skillsOptions } from "@/lib/phase-two.queries";
+import { dashboardRedirect, dashboardHead } from "@/lib/dashboard-access";
 export const Route = createFileRoute("/_authenticated/seeker/profile")({
   beforeLoad: ({ context }) => {
-    const destination = dashboardRedirect(context.account, "job_seeker");
-    if (destination) throw redirect({ to: destination, replace: true });
+    const to = dashboardRedirect(context.account, "job_seeker");
+    if (to) throw redirect({ to });
   },
-  loader: async () => {
-    const [profile, skills] = await Promise.all([getProfile(), getSkills()]);
-    return { profile, skills };
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(profileOptions()),
+      context.queryClient.ensureQueryData(skillsOptions()),
+    ]);
   },
   head: () =>
-    dashboardHead("Your profile", "Review and manage your SmartRecruit profile and private CV."),
-  component: SeekerProfileRoute,
-});
-
-function SeekerProfileRoute() {
-  const initialData = Route.useLoaderData();
-  return (
+    dashboardHead(
+      "Your professional profile",
+      "Upload your CV privately, review extracted details and save your SmartRecruit profile.",
+    ),
+  component: () => (
     <DashboardShell role="job_seeker" activeItem="Profile">
-      <SeekerProfilePage initialData={initialData} />
+      <ProfileEditor />
     </DashboardShell>
-  );
-}
+  ),
+  errorComponent: ({ error }) => {
+    const router = useRouter();
+    return (
+      <main className="p2-panel">
+        <h1>Could not load your profile</h1>
+        <p>{error instanceof Error ? error.message : "Please try again."}</p>
+        <button className="button button-secondary" onClick={() => router.invalidate()}>
+          Try again
+        </button>
+      </main>
+    );
+  },
+  notFoundComponent: () => <p>Profile not found.</p>,
+});

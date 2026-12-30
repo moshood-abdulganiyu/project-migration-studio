@@ -1,0 +1,2 @@
+SELECT set_config('request.jwt.claim.sub','6e4aabc9-4f41-44cd-a11c-05a2ca58a4df',true);
+UPDATE public.companies SET verified=true WHERE name='SmartRecruit Test Company' AND owner_id IN (SELECT id FROM public.profiles WHERE email='abuusafwaan007+employer@gmail.com');
