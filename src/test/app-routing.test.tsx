@@ -20,11 +20,23 @@ describe("App routing", () => {
     "/workspace",
     "/seeker/dashboard",
     "/seeker/profile",
+    "/seeker/matches",
+    "/seeker/applications",
+    "/seeker/saved",
     "/employer/dashboard",
+    "/employer/company",
+    "/employer/applicants",
+    "/employer/interviews",
     "/employer/jobs",
     "/employer/jobs/new",
     "/employer/jobs/223e4567-e89b-12d3-a456-426614174000/edit",
+    "/employer/jobs/223e4567-e89b-12d3-a456-426614174000/matches",
     "/admin/dashboard",
+    "/admin/accounts",
+    "/admin/verification",
+    "/admin/moderation",
+    "/admin/complaints",
+    "/admin/reports",
   ])("preserves the migrated %s route", (path) => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
 
