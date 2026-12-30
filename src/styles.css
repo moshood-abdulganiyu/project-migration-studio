@@ -1012,17 +1012,29 @@ a.e02-kpi-card:hover { border-color: var(--teal-dark); transform: translateY(-1p
 .j10-vis-summary strong { font-size: 13px; color: var(--ink); display: block; margin-bottom: 3px; }
 .j10-vis-summary p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
 
-/* A01 Admin Dashboard */
-.a01-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.a01-kpi-card { display: grid; gap: 6px; padding: 18px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color 140ms ease, transform 140ms ease; }
+/* A01 Admin Dashboard & Shared Admin Layout */
+.a07-report-ready { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: oklch(0.95 0.04 162); color: oklch(0.32 0.09 162); font-size: 13px; font-weight: 600; }
+.a07-type-pill { display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 999px; background: oklch(0.95 0.008 250); color: var(--ink); font-size: 11px; font-weight: 700; white-space: nowrap; }
+.a07-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink); }
+.a07-field select { min-height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; }
+.a04-page { display: grid; gap: 24px; width: 100%; max-width: 1180px; }
+.a04-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 24px; padding: 6px 0 4px; }
+.a04-head h1 { margin: 6px 0 8px; font-size: clamp(1.5rem, 2.5vw, 1.95rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; color: var(--ink); }
+.a04-sub { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 62ch; }
+.a04-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.a04-card { padding: 22px; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 1px 2px oklch(0.2 0.02 250 / 0.03); }
+.a04-muted { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.a04-empty { margin: 0; padding: 14px 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+.a01-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.a01-kpi-card { display: grid; gap: 8px; padding: 20px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); color: var(--ink); text-decoration: none; transition: border-color 140ms ease, transform 140ms ease; }
 .a01-kpi-card:hover { border-color: var(--teal-dark); transform: translateY(-1px); }
 .a01-kpi-card.is-warn { border-left: 3px solid oklch(0.68 0.14 70); }
 .a01-kpi-card.is-danger { border-left: 3px solid oklch(0.55 0.18 25); }
 .a01-kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .a01-kpi-card strong { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
 .a01-kpi-card small { font-size: 12px; color: var(--muted); }
-.a01-main-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; align-items: start; }
-.a01-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.a01-main-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.a01-card-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
 .a01-card-head h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink); }
 .a01-pills { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 .a01-pill { min-height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }

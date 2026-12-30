@@ -26,6 +26,38 @@ export type AdminNavCounts = {
   open_complaints: number;
 };
 
+async function logAdminAudit(
+  supabase: unknown,
+  entry: {
+    action: string;
+    targetType: "company" | "account" | "job" | "complaint";
+    targetId: string;
+    targetLabel?: string;
+    note?: string | null;
+  },
+) {
+  // Uses the SECURITY DEFINER RPC created in Supabase SQL Editor (not yet in generated types).
+  try {
+    const client = supabase as {
+      rpc: (fn: string, args: Record<string, unknown>) => Promise<{ error: unknown }>;
+    };
+    const { error } = await client.rpc("record_admin_audit", {
+      p_action: entry.action,
+      p_target_type: entry.targetType,
+      p_target_id: entry.targetId,
+      p_details: {
+        target_label: entry.targetLabel ?? null,
+        note: entry.note ?? null,
+      },
+    });
+    if (error) {
+      console.warn("Audit log RPC failed:", error);
+    }
+  } catch (err) {
+    console.warn("Audit log RPC error:", err);
+  }
+}
+
 export const getAdminNavCounts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<AdminNavCounts> => {
@@ -171,6 +203,20 @@ export const decideCompanyVerification = createServerFn({ method: "POST" })
     if (updated.error) {
       throw new Error("Could not update company verification status.");
     }
+
+    const actionLabels = {
+      approve: "Approved verification",
+      request_info: "Requested more info",
+      reject: "Rejected verification",
+      undo: "Reverted verification decision",
+    } as const;
+    await logAdminAudit(context.supabase, {
+      action: actionLabels[data.action],
+      targetType: "company",
+      targetId: updated.data.id,
+      targetLabel: updated.data.name,
+      note: data.note ?? null,
+    });
 
     return {
       company: updated.data,
@@ -378,6 +424,12 @@ export const toggleAccountSuspension = createServerFn({ method: "POST" })
       .select("id,full_name,suspended")
       .single();
     if (updated.error) throw new Error("Could not update account status.");
+    await logAdminAudit(context.supabase, {
+      action: data.suspended ? "Suspended account" : "Reactivated account",
+      targetType: "account",
+      targetId: updated.data.id,
+      targetLabel: updated.data.full_name || updated.data.id,
+    });
     return updated.data;
   });
 
@@ -447,6 +499,18 @@ export const moderateJob = createServerFn({ method: "POST" })
       .select("id,title,status")
       .single();
     if (updated.error) throw new Error("Could not update job posting status.");
+    const jobActionLabel =
+      data.status === "published"
+        ? "Published job posting"
+        : data.status === "closed"
+          ? "Closed job posting"
+          : "Moved job posting to draft";
+    await logAdminAudit(context.supabase, {
+      action: jobActionLabel,
+      targetType: "job",
+      targetId: updated.data.id,
+      targetLabel: updated.data.title,
+    });
     return updated.data;
   });
 
@@ -509,6 +573,12 @@ export const updateComplaintStatus = createServerFn({ method: "POST" })
       .select("id,status,resolution,resolved_at")
       .single();
     if (updated.error) throw new Error("Could not update complaint.");
+    await logAdminAudit(context.supabase, {
+      action: `Marked complaint ${data.status}`,
+      targetType: "complaint",
+      targetId: updated.data.id,
+      note: data.resolution ?? null,
+    });
     return updated.data;
   });
 
@@ -523,7 +593,7 @@ export const getAdminReportsAndAudit = createServerFn({ method: "GET" })
       db.from("profiles").select("id,created_at").limit(1000),
       db.from("applications").select("id,status,created_at").limit(2000),
       db.from("jobs").select("id,title,location,status,created_at").limit(1000),
-      db.from("audit_log").select("id,actor_id,action,target_type,target_id,created_at").order("created_at", { ascending: false }).limit(200),
+      db.from("audit_log").select("id,actor_id,action,target_type,target_id,details,created_at").order("created_at", { ascending: false }).limit(200),
     ]);
 
     const byLocation = new Map<string, number>();
@@ -545,6 +615,31 @@ export const getAdminReportsAndAudit = createServerFn({ method: "GET" })
         hires: (appsRes.data ?? []).filter((a) => a.status === "hired").length,
       },
       locations,
-      audit_log: auditRes.data ?? [],
+      audit_log: await (async () => {
+        const rows = auditRes.data ?? [];
+        const actorIds = [...new Set(rows.map((r) => r.actor_id).filter((id): id is string => Boolean(id)))];
+        let nameById = new Map<string, string>();
+        if (actorIds.length > 0) {
+          const actorsRes = await db.from("profiles").select("id,full_name,email").in("id", actorIds);
+          nameById = new Map(
+            (actorsRes.data ?? []).map((p) => [p.id, p.full_name || p.email || "Admin"]),
+          );
+        }
+        return rows.map((row) => {
+          const details =
+            row.details && typeof row.details === "object" && !Array.isArray(row.details)
+              ? (row.details as Record<string, unknown>)
+              : null;
+          const targetLabel =
+            typeof details?.["target_label"] === "string" && details["target_label"].trim()
+              ? details["target_label"].trim()
+              : null;
+          return {
+            ...row,
+            actor_name: (row.actor_id && nameById.get(row.actor_id)) || "System",
+            target_label: targetLabel,
+          };
+        });
+      })(),
     };
   });
