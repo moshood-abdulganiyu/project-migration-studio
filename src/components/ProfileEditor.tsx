@@ -1,8 +1,17 @@
 import { useState, useRef } from "react";
+import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { UploadCloud, ShieldCheck, FileText, CheckCircle2, Plus, X } from "lucide-react";
+import {
+  ArrowRight,
+  CheckCircle2,
+  FileText,
+  Plus,
+  ShieldCheck,
+  UploadCloud,
+  X,
+} from "lucide-react";
 import { uploadCv, extractCv, saveProfile, updateSeekerVisibility } from "@/lib/profile.functions";
 import { profileOptions, skillsOptions } from "@/lib/phase-two.queries";
 import {
@@ -111,8 +120,11 @@ export function ProfileEditor() {
           parts.length > 0
             ? `Captured ${parts.join(", ")}. Review every section before saving.`
             : "Review every section and add anything that could not be detected.";
-        setNote(`CV extracted. ${detail}`);
-        toast.success("CV extracted", { description: detail });
+        const prefix = r.source === "local" ? "Draft extracted from CV text." : "CV extracted with AI.";
+        setNote(r.notice ? `${prefix} ${r.notice}` : `${prefix} ${detail}`);
+        toast.success(r.source === "local" ? "Draft extracted from CV" : "CV extracted", {
+          description: r.notice ?? detail,
+        });
       } else {
         const msg = r.error ?? "We could not read this CV. Enter your details manually.";
         setNote(msg);
@@ -214,139 +226,152 @@ export function ProfileEditor() {
     return resolveCanonicalSkill(skillName, skills) !== null;
   }
 
+  const totalYears = Math.round(
+    draft.experience.reduce((sum, row) => sum + (Number.isFinite(row.years) ? row.years : 0), 0),
+  );
+  const strengthChecks = [
+    Boolean(draft.headline.trim()),
+    Boolean(draft.summary.trim()),
+    Boolean(draft.location.trim()),
+    draft.skills.length > 0,
+    draft.experience.length > 0,
+    draft.education.length > 0,
+    Boolean(resume),
+  ];
+  const strengthPct = Math.round(
+    (strengthChecks.filter(Boolean).length / strengthChecks.length) * 100,
+  );
+  const nextTip = !resume
+    ? "Upload your CV to reach stronger matches."
+    : !draft.headline.trim()
+      ? "Add a headline to reach 100%."
+      : draft.skills.length === 0
+        ? "Add skills from your CV or search below."
+        : draft.experience.length === 0
+          ? "Add at least one work experience entry."
+          : draft.education.length === 0
+            ? "Add your education background."
+            : !draft.summary.trim()
+              ? "Add a short professional summary."
+              : "Your profile is ready for matching.";
+
+  const visibilityLabel =
+    visibility === "public"
+      ? "Visible to employers"
+      : visibility === "hidden"
+        ? "Profile hidden"
+        : "Visible only to employers you apply to";
+
   return (
-    <>
-      <div className="p2-heading">
-        <div>
-          <p className="eyebrow">YOUR PROFESSIONAL STORY</p>
-          <h1>Your profile</h1>
-          <p>Bring your experience together. You stay in control of every detail.</p>
-        </div>
-        <span className="recruit-badge">
-          <ShieldCheck size={15} />
-          Private CV storage
-        </span>
-      </div>
-      <div className="p2-profile-layout">
-        <div>
-          <section className="p2-panel">
-            <div className="e02-card-head">
-              <h2>Profile visibility</h2>
-              <span
-                className={`me-essentials-pill ${
-                  visibility === "public"
-                    ? "me-essentials-ok"
-                    : visibility === "hidden"
-                      ? "me-essentials-warn"
-                      : "a04-pill-info"
-                }`}
-              >
-                {visibility === "public"
-                  ? "Visible to employers"
+    <div className="j10-page">
+      {/* J10 Hero Card */}
+      <section className="j10-hero" aria-label="Profile summary">
+        <div className="j10-hero-main">
+          <div className="j10-avatar" aria-hidden="true">
+            {(draft.headline || "PR").trim().slice(0, 2).toUpperCase()}
+          </div>
+          <div className="j10-hero-copy">
+            <h1>Your profile</h1>
+            <p className="j10-hero-sub">
+              {draft.headline.trim() || "Add your professional headline"}
+              {totalYears > 0 ? ` · ${totalYears} ${totalYears === 1 ? "year" : "years"}' experience` : ""}
+            </p>
+            <p className="j10-hero-meta">
+              {draft.location.trim() || "Location not set"}
+            </p>
+            <span
+              className={`j10-vis-badge${
+                visibility === "public"
+                  ? " is-public"
                   : visibility === "hidden"
-                    ? "Hidden"
-                    : "Only on apply"}
+                    ? " is-hidden"
+                    : ""
+              }`}
+            >
+              {visibilityLabel}
+            </span>
+          </div>
+        </div>
+        <div className="j10-strength-box">
+          <div className="j10-strength-head">
+            <strong>Profile strength</strong>
+            <span>{strengthPct}%</span>
+          </div>
+          <div className="j10-strength-bar" role="progressbar" aria-valuenow={strengthPct} aria-valuemin={0} aria-valuemax={100}>
+            <div style={{ width: `${strengthPct}%` }} />
+          </div>
+          <small>{nextTip}</small>
+        </div>
+      </section>
+
+      <div className="j10-layout">
+        <div className="j10-main-col">
+          {/* Your CV Card */}
+          <section className="j10-card">
+            <div className="j10-card-head">
+              <h2>Your CV</h2>
+              <span className="recruit-badge">
+                <ShieldCheck size={14} />
+                Private storage
               </span>
             </div>
-            <p>
-              Choose who can see your profile. Employers you apply to always see the details and CV
-              you send them.
-            </p>
-            <div className="j10-vis-group" role="radiogroup" aria-label="Profile visibility">
-              {(
-                [
-                  {
-                    value: "public",
-                    label: "Visible to employers",
-                    hint: "Verified employers searching for candidates can discover your profile in matches.",
-                  },
-                  {
-                    value: "employers_on_apply",
-                    label: "Only employers I apply to",
-                    hint: "Your profile stays out of searches. An employer sees it only after you apply.",
-                  },
-                  {
-                    value: "hidden",
-                    label: "Hidden",
-                    hint: "No employer can find or view your profile. Existing applications stay open.",
-                  },
-                ] as const
-              ).map((opt) => {
-                const selected = visibility === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    disabled={visibilityMutation.isPending}
-                    className={`j10-vis-option${selected ? " is-selected" : ""}`}
-                    onClick={() => visibilityMutation.mutate({ data: { visibility: opt.value } })}
-                  >
-                    <span className="j10-radio-dot" aria-hidden="true" />
-                    <span>
-                      <strong>{opt.label}</strong>
-                      <small>{opt.hint}</small>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="j10-vis-summary">
-              <strong>What employers can see now</strong>
-              <p>
-                {visibility === "public"
-                  ? "Verified employers can see your headline, skills, experience and education in recommended candidates."
-                  : visibility === "hidden"
-                    ? "Your job search is paused. Nobody can discover your profile in searches."
-                    : "Nobody, until you apply. Then that employer sees your profile and CV."}
-              </p>
-            </div>
-          </section>
 
-          <section className="p2-panel">
-            <h2>Your CV</h2>
-            <div
-              className="p2-drop"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                void choose(e.dataTransfer.files[0]);
-              }}
-            >
-              <UploadCloud size={30} />
-              <strong>Drag and drop your CV here</strong>
-              <p>PDF or DOCX · Up to 5 MB</p>
-              <button
-                type="button"
-                className="button button-secondary"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                {uploadMutation.isPending ? "Uploading…" : resume ? "Replace CV" : "Choose CV"}
-              </button>
-              <input
-                ref={input}
-                aria-label="Upload CV"
-                type="file"
-                hidden
-                accept={`${PDF_MIME},${DOCX_MIME},.pdf,.docx`}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  void choose(file);
-                }}
-              />
-            </div>
-            {resume && (
-              <div className="p2-cv">
-                <FileText size={20} />
-                <div>
-                  <strong>{resume.file_name}</strong>
-                  <small>{resume.reviewed_at ? "Reviewed" : "Not yet reviewed"}</small>
+            {resume ? (
+              <div className="j10-cv-row">
+                <div className="j10-cv-badge" aria-hidden="true">
+                  {resume.file_name.toLowerCase().endsWith(".docx") ? "DOCX" : "PDF"}
                 </div>
+                <div className="j10-cv-meta">
+                  <strong>{resume.file_name}</strong>
+                  <small>
+                    {resume.reviewed_at ? "Reviewed · used for your matches" : "Uploaded · not yet reviewed"}
+                  </small>
+                </div>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={busy}
+                  onClick={() => input.current?.click()}
+                >
+                  {uploadMutation.isPending ? "Uploading…" : "Replace CV"}
+                </button>
+              </div>
+            ) : (
+              <div
+                className="p2-drop"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  void choose(e.dataTransfer.files[0]);
+                }}
+              >
+                <UploadCloud size={28} />
+                <strong>Drag and drop your CV here</strong>
+                <p>PDF or DOCX · Up to 5 MB</p>
+                <button
+                  type="button"
+                  className="button button-secondary"
+                  disabled={busy}
+                  onClick={() => input.current?.click()}
+                >
+                  {uploadMutation.isPending ? "Uploading…" : "Choose CV"}
+                </button>
               </div>
             )}
+
+            <input
+              ref={input}
+              aria-label="Upload CV"
+              type="file"
+              hidden
+              accept={`${PDF_MIME},${DOCX_MIME},.pdf,.docx`}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                void choose(file);
+              }}
+            />
+
             <label className="p2-check">
               <input
                 type="checkbox"
@@ -387,8 +412,70 @@ export function ProfileEditor() {
             )}
           </section>
 
+          {/* Profile Visibility Card */}
+          <section className="j10-card">
+            <div className="j10-card-head">
+              <h2>Profile visibility</h2>
+            </div>
+            <p className="j10-card-sub">
+              Choose who can see your profile. Employers you apply to always see the details and CV
+              you send them.
+            </p>
+            <div className="j10-vis-group" role="radiogroup" aria-label="Profile visibility">
+              {(
+                [
+                  {
+                    value: "public",
+                    label: "Visible to employers",
+                    hint: "Verified employers searching for candidates can discover your profile in matches.",
+                  },
+                  {
+                    value: "employers_on_apply",
+                    label: "Only employers I apply to",
+                    hint: "Your profile stays out of searches. An employer sees it only after you apply.",
+                  },
+                  {
+                    value: "hidden",
+                    label: "Hidden",
+                    hint: "No employer can find or view your profile, and your job search is paused.",
+                  },
+                ] as const
+              ).map((opt) => {
+                const selected = visibility === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={visibilityMutation.isPending}
+                    className={`j10-vis-option${selected ? " is-selected" : ""}`}
+                    onClick={() => visibilityMutation.mutate({ data: { visibility: opt.value } })}
+                  >
+                    <span className="j10-radio-dot" aria-hidden="true" />
+                    <span>
+                      <strong>{opt.label}</strong>
+                      <small>{opt.hint}</small>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="j10-vis-summary">
+              <strong>What employers can see now</strong>
+              <p>
+                {visibility === "public"
+                  ? "Verified employers can see your headline, skills, experience and education in recommended candidates."
+                  : visibility === "hidden"
+                    ? "Your job search is paused. Nobody can discover your profile in searches."
+                    : "Nobody, until you apply. Then that employer sees your profile and CV."}
+              </p>
+            </div>
+          </section>
+
           <form
             noValidate
+            className="j10-form"
             onSubmit={(e) => {
               e.preventDefault();
               if (!reviewed) {
@@ -423,11 +510,69 @@ export function ProfileEditor() {
             }}
           >
             <fieldset className="p2-editor" disabled={busy}>
-              <section className="p2-panel">
+              {/* Skills Card */}
+              <section className="j10-card">
+                <h2>Skills</h2>
+                <p className="j10-card-sub">
+                  Pick from standard skills for synonym-aware matching, or add any custom skill we
+                  missed.
+                </p>
+                <div className="p2-chips">
+                  {draft.skills.map((n) => {
+                    const standard = isStandardSkill(n);
+                    return (
+                      <span
+                        key={n}
+                        className={standard ? "p2-chip-standard" : "p2-chip-custom"}
+                      >
+                        {n}
+                        {!standard && <small className="p2-chip-tag">Custom</small>}
+                        <button
+                          type="button"
+                          aria-label={`Remove ${n}`}
+                          onClick={() =>
+                            update({ ...draft, skills: draft.skills.filter((s) => s !== n) })
+                          }
+                        >
+                          <X size={14} />
+                        </button>
+                      </span>
+                    );
+                  })}
+                </div>
+                <div className="j10-skill-add">
+                  <Field label="Add a skill">
+                    <input
+                      list="standard-skills"
+                      value={skill}
+                      placeholder="Add a skill, e.g. Bloomberg Terminal"
+                      onChange={(e) => setSkill(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSkill();
+                        }
+                      }}
+                    />
+                    <datalist id="standard-skills">
+                      {skills.map((s) => (
+                        <option key={s.id} value={s.name} />
+                      ))}
+                    </datalist>
+                  </Field>
+                  <button type="button" className="button j10-dark-btn" onClick={addSkill}>
+                    <Plus size={15} />
+                    Add skill
+                  </button>
+                </div>
+              </section>
+
+              {/* Headline / Location / Summary Card */}
+              <section className="j10-card">
                 <h2>Review &amp; Correct</h2>
-                <p>
-                  Check all sections before saving. This replaces the current profile sections, but
-                  never saves automatically.
+                <p className="j10-card-sub">
+                  Check all sections before saving. Extracted details never overwrite saved records
+                  automatically.
                 </p>
                 <div className="p2-grid">
                   <Field label="Professional headline">
@@ -456,65 +601,9 @@ export function ProfileEditor() {
                 </Field>
               </section>
 
-              <section className="p2-panel">
-                <h2>Skills</h2>
-                <p>
-                  Pick from standard skills for synonym-aware matching, or type any unlisted skill
-                  and add it as a custom skill.
-                </p>
-                <div className="p2-chips">
-                  {draft.skills.map((n) => {
-                    const standard = isStandardSkill(n);
-                    return (
-                      <span
-                        key={n}
-                        className={standard ? "p2-chip-standard" : "p2-chip-custom"}
-                      >
-                        {n}
-                        {!standard && <small className="p2-chip-tag">Custom</small>}
-                        <button
-                          type="button"
-                          aria-label={`Remove ${n}`}
-                          onClick={() =>
-                            update({ ...draft, skills: draft.skills.filter((s) => s !== n) })
-                          }
-                        >
-                          <X size={14} />
-                        </button>
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className="p2-actions">
-                  <Field label="Add a skill">
-                    <input
-                      list="standard-skills"
-                      value={skill}
-                      placeholder="Search standard skills or type a custom skill"
-                      onChange={(e) => setSkill(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          addSkill();
-                        }
-                      }}
-                    />
-                    <datalist id="standard-skills">
-                      {skills.map((s) => (
-                        <option key={s.id} value={s.name} />
-                      ))}
-                    </datalist>
-                  </Field>
-                  <button type="button" className="button button-secondary" onClick={addSkill}>
-                    <Plus size={15} />
-                    Add skill
-                  </button>
-                </div>
-              </section>
-
               <ProfileSections draft={draft} onChange={update} />
 
-              <section className="p2-panel">
+              <section className="j10-card">
                 <label className="p2-check">
                   <input
                     type="checkbox"
@@ -523,37 +612,67 @@ export function ProfileEditor() {
                   />
                   I have reviewed and corrected all my profile details.
                 </label>
-                <button type="submit" className="button button-primary" disabled={!reviewed}>
-                  {saving.isPending ? "Saving…" : "Save reviewed profile"}
-                  <CheckCircle2 size={16} />
-                </button>
+                <div style={{ marginTop: 14 }}>
+                  <button type="submit" className="button button-primary" disabled={!reviewed}>
+                    {saving.isPending ? "Saving…" : "Save reviewed profile"}
+                    <CheckCircle2 size={16} />
+                  </button>
+                </div>
                 <Message error={formError || saving.error} />
               </section>
             </fieldset>
           </form>
         </div>
 
-        <aside className="p2-panel p2-help">
-          <ShieldCheck size={24} />
-          <h2>Your details, your decision</h2>
-          <p>
-            AI helps you get started. It can make mistakes, so review dates, qualifications and
-            experience carefully.
-          </p>
-          <hr />
-          <h3>How it works</h3>
-          <ol>
-            <li>Upload privately</li>
-            <li>Extract or enter manually</li>
-            <li>Review and correct</li>
-            <li>Confirm and save</li>
-          </ol>
-          <p>
-            Your original CV stays separate from your profile. Replacing a CV does not silently
-            change saved details.
-          </p>
+        {/* J10 Right Sidebar */}
+        <aside className="j10-side-col">
+          <section className="j10-card">
+            <h2 className="j10-side-title">My job search</h2>
+            <dl className="j10-side-dl">
+              <div>
+                <dt>Headline</dt>
+                <dd>{draft.headline.trim() || "Not set yet"}</dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd>{draft.location.trim() || "Not set yet"}</dd>
+              </div>
+              <div>
+                <dt>Experience</dt>
+                <dd>
+                  {totalYears > 0
+                    ? `${totalYears} ${totalYears === 1 ? "year" : "years"}`
+                    : `${draft.experience.length} ${draft.experience.length === 1 ? "role" : "roles"}`}
+                </dd>
+              </div>
+              <div>
+                <dt>Skills</dt>
+                <dd>{draft.skills.length} added</dd>
+              </div>
+            </dl>
+            <Link to="/seeker/matches" className="button j10-dark-btn j10-full-btn">
+              Find matches <ArrowRight size={15} />
+            </Link>
+          </section>
+
+          <section className="j10-card">
+            <div className="j10-card-head">
+              <h2 className="j10-side-title">Your details, your decision</h2>
+              <ShieldCheck size={18} style={{ color: "var(--teal-dark)" }} aria-hidden="true" />
+            </div>
+            <p className="j10-card-sub" style={{ marginBottom: 10 }}>
+              AI helps you get started, but can make mistakes. Review dates, skills and
+              qualifications before saving.
+            </p>
+            <ol className="j10-steps">
+              <li>Upload CV privately</li>
+              <li>Extract or enter manually</li>
+              <li>Review and correct</li>
+              <li>Confirm and save</li>
+            </ol>
+          </section>
         </aside>
       </div>
-    </>
+    </div>
   );
 }

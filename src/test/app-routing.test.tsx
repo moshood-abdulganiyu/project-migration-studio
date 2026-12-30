@@ -17,11 +17,14 @@ describe("App routing", () => {
 
   it.each([
     "/auth",
+    "/privacy",
     "/workspace",
     "/seeker/dashboard",
     "/seeker/profile",
+    "/seeker/find-matches",
     "/seeker/matches",
     "/seeker/applications",
+    "/seeker/notifications",
     "/seeker/saved",
     "/employer/dashboard",
     "/employer/company",

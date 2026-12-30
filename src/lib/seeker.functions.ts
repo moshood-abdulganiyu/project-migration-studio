@@ -429,3 +429,24 @@ export const applyToJob = createServerFn({ method: "POST" })
 
     return res.data;
   });
+
+export const withdrawApplication = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ applicationId: z.uuid() }))
+  .handler(async ({ context, data }) => {
+    const { requireActiveRole } = await import("./phase-two.server");
+    await requireActiveRole(context.supabase, context.userId, "job_seeker");
+
+    const updated = await context.supabase
+      .from("applications")
+      .update({ status: "withdrawn" })
+      .eq("id", data.applicationId)
+      .eq("seeker_id", context.userId)
+      .select("id,status")
+      .single();
+
+    if (updated.error) {
+      throw new Error("Could not withdraw this application. Please try again.");
+    }
+    return updated.data;
+  });

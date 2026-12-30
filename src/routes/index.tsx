@@ -89,7 +89,10 @@ function LandingPage() {
       <footer className="site-footer">
         <Brand />
         <p>Match estimates are a guide, not a guarantee. Hiring decisions belong to people.</p>
-        <Link to="/auth">Sign in <ArrowRight size={14} /></Link>
+        <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
+          <Link to="/privacy">Privacy &amp; fairness</Link>
+          <Link to="/auth">Sign in <ArrowRight size={14} /></Link>
+        </div>
       </footer>
     </main>
   );

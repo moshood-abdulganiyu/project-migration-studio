@@ -174,6 +174,19 @@ export const extractCv = createServerFn({ method: "POST" })
     const { requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "job_seeker");
 
+    const { checkRateLimit } = await import("./rate-limit");
+    const rate = checkRateLimit(`cv-extract:${context.userId}`, {
+      max: 5,
+      windowMs: 60 * 60 * 1000,
+    });
+    if (!rate.allowed) {
+      const waitMinutes = Math.max(1, Math.ceil(rate.retryAfterSeconds / 60));
+      return {
+        profile: null,
+        error: `You have reached the limit of 5 CV extractions per hour. Please try again in about ${waitMinutes} minute${waitMinutes === 1 ? "" : "s"}, or enter your details manually.`,
+      };
+    }
+
     const resume = await context.supabase
       .from("resumes")
       .select("storage_path,mime_type,file_name")
@@ -188,13 +201,23 @@ export const extractCv = createServerFn({ method: "POST" })
     if (download.error) throw new Error("Could not read your CV.");
 
     try {
-      const { extractProfile } = await import("./profile-ai.server");
-      const profile = await extractProfile(
+      const [{ extractProfileWithFallback }, skillsRes] = await Promise.all([
+        import("./profile-ai.server"),
+        context.supabase.from("skills").select("name").limit(500),
+      ]);
+      const knownSkills = (skillsRes.data ?? []).map((s) => s.name);
+      const outcome = await extractProfileWithFallback(
         new Uint8Array(await download.data.arrayBuffer()),
         resume.data.mime_type,
         resume.data.file_name,
+        knownSkills,
       );
-      return { profile, error: null };
+      return {
+        profile: outcome.profile,
+        error: null,
+        source: outcome.source,
+        notice: outcome.notice,
+      };
     } catch (error) {
       console.error(
         "CV extraction failed.",
@@ -202,8 +225,10 @@ export const extractCv = createServerFn({ method: "POST" })
       );
       return {
         profile: null,
+        source: null,
+        notice: null,
         error:
-          "We could not read this CV. Your upload is safe; enter your details manually and review before saving.",
+          "We could not read text from this CV (it may be a scanned image PDF). Your upload is safe; enter your details manually and review before saving.",
       };
     }
   });

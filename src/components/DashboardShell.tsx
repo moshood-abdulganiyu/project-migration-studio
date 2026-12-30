@@ -43,11 +43,12 @@ const content = {
       "Review your profile, manage a private CV and confirm every detail before saving.",
     icon: UserRound,
     nav: [
-      { label: "Find matches", icon: Search, to: "/seeker/matches" },
+      { label: "Find matches", icon: Search, to: "/seeker/find-matches" },
       { label: "Jobs for you", icon: BriefcaseBusiness, to: "/seeker/matches" },
       { label: "Search jobs", icon: Search, to: "/seeker/matches" },
       { label: "Applications", icon: FileText, to: "/seeker/applications" },
       { label: "Saved jobs", icon: Bookmark, to: "/seeker/saved" },
+      { label: "Notifications", icon: Bell, to: "/seeker/notifications" },
       { label: "Profile", icon: UserRound, to: "/seeker/profile" },
     ],
     cards: [
@@ -384,11 +385,11 @@ export function DashboardShell({
                   )}
                   <div className="emp-notif-foot">
                     <Link
-                      to="/seeker/applications"
+                      to="/seeker/notifications"
                       className="me-inline-link"
                       onClick={() => setNotifOpen(false)}
                     >
-                      View my applications
+                      All notifications
                     </Link>
                   </div>
                 </div>

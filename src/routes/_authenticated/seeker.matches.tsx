@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { z } from "zod";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -20,6 +21,12 @@ import { applyToJob, toggleSavedJob } from "@/lib/seeker.functions";
 import { dashboardHead, dashboardRedirect } from "@/lib/dashboard-access";
 
 export const Route = createFileRoute("/_authenticated/seeker/matches")({
+  validateSearch: z.object({
+    state: z.string().optional(),
+    types: z.string().optional(),
+    level: z.string().optional(),
+    q: z.string().optional(),
+  }),
   beforeLoad: ({ context }) => {
     const to = dashboardRedirect(context.account, "job_seeker");
     if (to) throw redirect({ to });
@@ -66,8 +73,18 @@ function Screen() {
 
 function SeekerMatchesView() {
   const { data } = useSuspenseQuery(seekerMatchesOptions());
-  const [query, setQuery] = useState("");
+  const search = Route.useSearch();
+  const [query, setQuery] = useState(search.q ?? "");
   const [filter, setFilter] = useState<FilterMode>("all");
+  const preferredState = (search.state ?? "").trim().toLowerCase();
+  const preferredTypes = useMemo(
+    () =>
+      (search.types ?? "")
+        .split(",")
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean),
+    [search.types],
+  );
   const [selectedId, setSelectedId] = useState<string | null>(data.items[0]?.job.id ?? null);
   const qc = useQueryClient();
   const saveFn = useServerFn(toggleSavedJob);
@@ -109,9 +126,13 @@ function SeekerMatchesView() {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return data.items.filter((item) => {
+    const list = data.items.filter((item) => {
       if (filter === "essentials_met" && !item.match.essentials_met) return false;
       if (filter === "strong" && item.match.band !== "strong") return false;
+      if (preferredTypes.length > 0) {
+        const jobMode = `${item.job.work_type ?? ""} ${item.job.employment_type ?? ""}`.toLowerCase();
+        if (!preferredTypes.some((t) => jobMode.includes(t))) return false;
+      }
       if (!needle) return true;
       const haystack = [
         item.job.title,
@@ -124,7 +145,15 @@ function SeekerMatchesView() {
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [data.items, filter, query]);
+    if (!preferredState) return list;
+    const stateToken = preferredState.replace(" (abuja)", "");
+    return [...list].sort((a, b) => {
+      const aLocal = (a.job.location ?? "").toLowerCase().includes(stateToken) ? 1 : 0;
+      const bLocal = (b.job.location ?? "").toLowerCase().includes(stateToken) ? 1 : 0;
+      if (aLocal !== bLocal) return bLocal - aLocal;
+      return b.match.score - a.match.score;
+    });
+  }, [data.items, filter, preferredState, preferredTypes, query]);
 
   const active =
     filtered.find((item) => item.job.id === selectedId) ?? filtered[0] ?? null;
