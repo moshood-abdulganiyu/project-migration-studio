@@ -12,7 +12,13 @@ import {
   UploadCloud,
   X,
 } from "lucide-react";
-import { uploadCv, extractCv, saveProfile, updateSeekerVisibility } from "@/lib/profile.functions";
+import {
+  uploadCv,
+  extractCv,
+  saveProfile,
+  updateSeekerVisibility,
+  updateSeekerContactPrefs,
+} from "@/lib/profile.functions";
 import { profileOptions, skillsOptions } from "@/lib/phase-two.queries";
 import {
   DOCX_MIME,
@@ -42,6 +48,14 @@ export function ProfileEditor() {
   const [cvError, setCvError] = useState("");
   const [formError, setFormError] = useState("");
   const [skill, setSkill] = useState("");
+  const loadedContact =
+    "contact" in loaded && loaded.contact && typeof loaded.contact === "object"
+      ? (loaded.contact as { phone?: string; salary_expectation?: string })
+      : {};
+  const [phone, setPhone] = useState(loadedContact.phone ?? "");
+  const [salaryExpectation, setSalaryExpectation] = useState(
+    loadedContact.salary_expectation ?? "",
+  );
   const input = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
@@ -49,6 +63,20 @@ export function ProfileEditor() {
   const extract = useServerFn(extractCv);
   const save = useServerFn(saveProfile);
   const setVisibilityFn = useServerFn(updateSeekerVisibility);
+  const setContactFn = useServerFn(updateSeekerContactPrefs);
+
+  const contactMutation = useMutation({
+    mutationFn: setContactFn,
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["profile"] });
+      toast.success("Contact details saved");
+    },
+    onError: (err) => {
+      toast.error("Could not save contact details", {
+        description: err instanceof Error ? err.message : "Please try again.",
+      });
+    },
+  });
 
   const visibilityMutation = useMutation({
     mutationFn: setVisibilityFn,
@@ -461,13 +489,19 @@ export function ProfileEditor() {
                 );
               })}
             </div>
+            {visibility === "hidden" && (
+              <div className="j10-hidden-alert" role="status">
+                Your job search is paused. You won&apos;t get new matches or invitations. Applications
+                you already sent stay open.
+              </div>
+            )}
             <div className="j10-vis-summary">
               <strong>What employers can see now</strong>
               <p>
                 {visibility === "public"
                   ? "Verified employers can see your headline, skills, experience and education in recommended candidates."
                   : visibility === "hidden"
-                    ? "Your job search is paused. Nobody can discover your profile in searches."
+                    ? "Nothing. Only employers you already applied to can still see the CV you sent them."
                     : "Nobody, until you apply. Then that employer sees your profile and CV."}
               </p>
             </div>
@@ -653,6 +687,45 @@ export function ProfileEditor() {
             <Link to="/seeker/matches" className="button j10-dark-btn j10-full-btn">
               Find matches <ArrowRight size={15} />
             </Link>
+          </section>
+
+          <section className="j10-card">
+            <h2 className="j10-side-title">Contact details</h2>
+            <div className="j10-contact-form">
+              <label className="j02-field">
+                <span>Phone number</span>
+                <input
+                  type="tel"
+                  value={phone}
+                  maxLength={40}
+                  placeholder="+234 800 000 0000"
+                  onChange={(e) => setPhone(e.target.value)}
+                />
+              </label>
+              <label className="j02-field">
+                <span>Salary expectation</span>
+                <input
+                  type="text"
+                  value={salaryExpectation}
+                  maxLength={80}
+                  placeholder="e.g. ₦450k – ₦650k / month"
+                  onChange={(e) => setSalaryExpectation(e.target.value)}
+                />
+              </label>
+              <button
+                type="button"
+                className="button button-secondary j10-full-btn"
+                style={{ marginTop: 4 }}
+                disabled={contactMutation.isPending}
+                onClick={() =>
+                  contactMutation.mutate({
+                    data: { phone, salary_expectation: salaryExpectation },
+                  })
+                }
+              >
+                {contactMutation.isPending ? "Saving…" : "Save contact details"}
+              </button>
+            </div>
           </section>
 
           <section className="j10-card">

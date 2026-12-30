@@ -82,6 +82,19 @@ export const getProfile = createServerFn({ method: "GET" })
       },
       customSkills,
       visibility: main.data.visibility,
+      contact: (() => {
+        const prefs =
+          main.data.preferences &&
+          typeof main.data.preferences === "object" &&
+          !Array.isArray(main.data.preferences)
+            ? (main.data.preferences as Record<string, unknown>)
+            : {};
+        return {
+          phone: typeof prefs["phone"] === "string" ? prefs["phone"] : "",
+          salary_expectation:
+            typeof prefs["salary_expectation"] === "string" ? prefs["salary_expectation"] : "",
+        };
+      })(),
       version: main.data.updated_at,
       resume: resumes.data?.[0] ?? null,
     };
@@ -360,4 +373,56 @@ export const updateSeekerVisibility = createServerFn({ method: "POST" })
       throw new Error("Could not update your profile visibility. Please try again.");
     }
     return updated.data;
+  });
+
+export const updateSeekerContactPrefs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    z.object({
+      phone: z.string().trim().max(40),
+      salary_expectation: z.string().trim().max(80),
+    }),
+  )
+  .handler(async ({ context, data }) => {
+    const { requireActiveRole } = await import("./phase-two.server");
+    await requireActiveRole(context.supabase, context.userId, "job_seeker");
+
+    const db = context.supabase;
+    const existing = await db
+      .from("seeker_profiles")
+      .select("preferences")
+      .eq("id", context.userId)
+      .single();
+    if (existing.error) {
+      throw new Error("Could not load your profile preferences.");
+    }
+
+    const base =
+      existing.data.preferences &&
+      typeof existing.data.preferences === "object" &&
+      !Array.isArray(existing.data.preferences)
+        ? (existing.data.preferences as Record<string, unknown>)
+        : {};
+
+    const updated = await db
+      .from("seeker_profiles")
+      .update({
+        preferences: {
+          ...base,
+          phone: data.phone,
+          salary_expectation: data.salary_expectation,
+        },
+      })
+      .eq("id", context.userId)
+      .select("updated_at")
+      .single();
+
+    if (updated.error) {
+      throw new Error("Could not save contact details. Please try again.");
+    }
+
+    return {
+      phone: data.phone,
+      salary_expectation: data.salary_expectation,
+    };
   });

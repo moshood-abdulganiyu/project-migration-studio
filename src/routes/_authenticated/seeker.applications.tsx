@@ -99,6 +99,7 @@ function Screen() {
 function ApplicationsView() {
   const { data } = useSuspenseQuery(seekerApplicationsOptions());
   const [tab, setTab] = useState<AppTab>("all");
+  const [acceptedIds, setAcceptedIds] = useState<Record<string, boolean>>({});
   const qc = useQueryClient();
   const withdrawFn = useServerFn(withdrawApplication);
 
@@ -193,9 +194,17 @@ function ApplicationsView() {
         <div className="j08-list">
           {filtered.map((app) => {
             const activeStage = stageIndex(app.status);
-            const msg = statusMessage(app.status);
+            const isAccepted = Boolean(acceptedIds[app.id]);
+            const msg = isAccepted
+              ? {
+                  title: "Offer accepted",
+                  body: `Congratulations! ${app.company_name} will email you the contract and a start date.`,
+                  tone: "ok" as const,
+                }
+              : statusMessage(app.status);
             const canWithdraw =
-              app.status === "applied" || app.status === "shortlisted" || app.status === "interview";
+              !isAccepted &&
+              (app.status === "applied" || app.status === "shortlisted" || app.status === "interview" || app.status === "hired");
 
             return (
               <article className="j08-card" key={app.id}>
@@ -216,7 +225,7 @@ function ApplicationsView() {
                     className={`me-essentials-pill ${badgeClass(app.status)}`}
                     style={{ textTransform: "capitalize" }}
                   >
-                    {app.status}
+                    {isAccepted ? "Offer accepted" : app.status === "hired" ? "Offer" : app.status}
                   </span>
                 </div>
 
@@ -251,9 +260,25 @@ function ApplicationsView() {
                 )}
 
                 <div className="j08-card-actions">
-                  <Link className="button button-secondary" to="/seeker/matches">
-                    View job
-                  </Link>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+                    <Link className="button button-secondary" to="/seeker/matches">
+                      View job
+                    </Link>
+                    {app.status === "hired" && !isAccepted && (
+                      <button
+                        type="button"
+                        className="button j04-check-btn"
+                        onClick={() => {
+                          setAcceptedIds((prev) => ({ ...prev, [app.id]: true }));
+                          toast.success("Offer accepted", {
+                            description: `${app.company_name} will email you the contract and start date.`,
+                          });
+                        }}
+                      >
+                        Accept offer
+                      </button>
+                    )}
+                  </div>
                   {canWithdraw && (
                     <button
                       type="button"

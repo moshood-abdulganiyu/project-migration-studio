@@ -18,6 +18,7 @@ vi.mock("@/lib/profile.functions", () => ({
   extractCv: vi.fn(),
   saveProfile: vi.fn(),
   updateSeekerVisibility: vi.fn(),
+  updateSeekerContactPrefs: vi.fn(),
 }));
 vi.mock("@/lib/vacancy.functions", () => ({
   getVacancyWorkspace: vi.fn(),

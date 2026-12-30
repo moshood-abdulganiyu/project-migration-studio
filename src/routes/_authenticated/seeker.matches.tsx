@@ -128,6 +128,9 @@ function SeekerMatchesView() {
   const [sortMode, setSortMode] = useState<SortMode>("best");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [reviewingApply, setReviewingApply] = useState(false);
+  const [coverNote, setCoverNote] = useState("");
+  const [shareMatchSummary, setShareMatchSummary] = useState(true);
 
   const preferredState = (search.state ?? "").trim();
   const stateToken = preferredState.toLowerCase().replace(" (abuja)", "");
@@ -171,6 +174,8 @@ function SeekerMatchesView() {
   const applyMutation = useMutation({
     mutationFn: applyFn,
     onSuccess: async () => {
+      setReviewingApply(false);
+      setCoverNote("");
       await Promise.all([
         qc.invalidateQueries({ queryKey: ["matches", "seeker"] }),
         qc.invalidateQueries({ queryKey: ["seeker"] }),
@@ -342,9 +347,9 @@ function SeekerMatchesView() {
                 type="button"
                 className="button button-primary"
                 disabled={applyMutation.isPending}
-                onClick={() => applyMutation.mutate({ data: { jobId: active.job.id } })}
+                onClick={() => setReviewingApply(true)}
               >
-                {applyMutation.isPending ? "Sending…" : "Apply with my CV"}
+                Apply with my CV
               </button>
             )}
             <button
@@ -362,6 +367,105 @@ function SeekerMatchesView() {
             </button>
           </div>
         </section>
+
+        {/* J06_Check_Before_You_Send inline review panel */}
+        {reviewingApply && !active.application_status && (
+          <section className="j06-card" aria-labelledby="j06-heading">
+            <div className="j06-head">
+              <h2 id="j06-heading">Check before you send</h2>
+              <p>
+                You&apos;re applying for <strong>{active.job.title}</strong> at{" "}
+                <strong>{active.job.company_name}</strong>. Nothing is sent until you press Send.
+              </p>
+            </div>
+
+            {active.match.essentials_total > 0 && !active.match.essentials_met && (
+              <div className="j10-hidden-alert" role="status" style={{ margin: 0 }}>
+                Some essential requirements are missing from your profile. You can still apply, or
+                update your profile first for a stronger match.
+              </div>
+            )}
+
+            <div className="j06-grid">
+              <div className="j06-share-col">
+                <strong className="j06-label">What {active.job.company_name} will receive</strong>
+                <div className="j06-summary-box">
+                  <div className="j06-summary-row">
+                    <span>Reviewed profile</span>
+                    <strong>{data.profile_summary.skills_count} skills listed</strong>
+                  </div>
+                  <div className="j06-summary-row">
+                    <span>Work experience</span>
+                    <strong>{data.profile_summary.experience_count} roles</strong>
+                  </div>
+                  <div className="j06-summary-row">
+                    <span>Education</span>
+                    <strong>{data.profile_summary.education_count} entries</strong>
+                  </div>
+                </div>
+
+                <div className="j06-toggle-row">
+                  <div>
+                    <strong>Share my {Math.round(active.match.score)}% match summary</strong>
+                    <small>The employer sees which skills align. Your other matches stay private.</small>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={shareMatchSummary}
+                    aria-label="Share match summary"
+                    className={`j11-switch${shareMatchSummary ? " is-on" : ""}`}
+                    onClick={() => setShareMatchSummary((v) => !v)}
+                  >
+                    <span />
+                  </button>
+                </div>
+                <Link className="me-inline-link" to="/seeker/profile">
+                  Use a different CV or update profile →
+                </Link>
+              </div>
+
+              <label className="j06-note-col">
+                <strong className="j06-label">Cover note (optional)</strong>
+                <textarea
+                  rows={5}
+                  maxLength={2000}
+                  value={coverNote}
+                  placeholder={`A few lines on why you're a great fit for ${active.job.title}.`}
+                  onChange={(e) => setCoverNote(e.target.value)}
+                />
+                <small>Employers are more likely to reply when you add a short note.</small>
+              </label>
+            </div>
+
+            <div className="j06-actions">
+              <button
+                type="button"
+                className="button button-primary"
+                disabled={applyMutation.isPending}
+                onClick={() =>
+                  applyMutation.mutate({
+                    data: {
+                      jobId: active.job.id,
+                      coverNote: coverNote.trim() || undefined,
+                    },
+                  })
+                }
+              >
+                {applyMutation.isPending ? "Sending…" : "Send application"}
+              </button>
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={applyMutation.isPending}
+                onClick={() => setReviewingApply(false)}
+              >
+                Cancel
+              </button>
+              <small>You can withdraw later from Applications.</small>
+            </div>
+          </section>
+        )}
 
         <div className="j05-layout">
           <div className="j05-main">
@@ -723,9 +827,12 @@ function SeekerMatchesView() {
                       className="button button-primary"
                       style={{ flex: 1, justifyContent: "center" }}
                       disabled={applyMutation.isPending}
-                      onClick={() => applyMutation.mutate({ data: { jobId: active.job.id } })}
+                      onClick={() => {
+                        setDetailsOpen(true);
+                        setReviewingApply(true);
+                      }}
                     >
-                      {applyMutation.isPending ? "Sending…" : "Apply with my CV"}
+                      Apply with my CV
                     </button>
                   )}
                   <button
