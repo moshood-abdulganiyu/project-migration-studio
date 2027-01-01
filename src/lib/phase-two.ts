@@ -3,6 +3,7 @@ import { z } from "zod";
 export const MAX_CV_BYTES = 5 * 1024 * 1024;
 export const PDF_MIME = "application/pdf";
 export const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+export const DOC_MIME = "application/msword";
 
 const text = z.string().trim().max(4000);
 const name = z.string().trim().min(1).max(200);
@@ -155,14 +156,15 @@ export function validateCompanyStatus(verified: boolean, status: VacancyDraft["s
 
 export function validateCvMeta(file: { name: string; size: number; type: string }) {
   if (file.size === 0 || file.size > MAX_CV_BYTES) {
-    throw new Error("Choose a non-empty PDF or DOCX file up to 5 MB.");
+    throw new Error("Choose a non-empty PDF, DOCX, or DOC file up to 5 MB.");
   }
 
   const extension = file.name.toLowerCase().split(".").pop();
   const validPdf = extension === "pdf" && file.type === PDF_MIME;
   const validDocx = extension === "docx" && file.type === DOCX_MIME;
-  if (!validPdf && !validDocx) {
-    throw new Error("Only PDF and DOCX files are accepted.");
+  const validDoc = extension === "doc" && file.type === DOC_MIME;
+  if (!validPdf && !validDocx && !validDoc) {
+    throw new Error("Only PDF, DOCX, and DOC files are accepted.");
   }
 }
 
@@ -170,14 +172,16 @@ export function validateCvSignature(bytes: Uint8Array, type: string) {
   const valid =
     type === PDF_MIME
       ? new TextDecoder().decode(bytes.subarray(0, 5)) === "%PDF-"
-      : type === DOCX_MIME &&
-        bytes[0] === 0x50 &&
-        bytes[1] === 0x4b &&
-        bytes[2] === 0x03 &&
-        bytes[3] === 0x04;
+      : type === DOCX_MIME
+        ? bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04
+        : type === DOC_MIME &&
+          bytes[0] === 0xd0 &&
+          bytes[1] === 0xcf &&
+          bytes[2] === 0x11 &&
+          bytes[3] === 0xe0;
 
   if (!valid) {
-    throw new Error("The file contents do not match its PDF or DOCX type.");
+    throw new Error("The file contents do not match its PDF, DOCX, or DOC type.");
   }
 }
 

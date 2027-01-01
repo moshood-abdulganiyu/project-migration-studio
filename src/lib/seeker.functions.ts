@@ -437,16 +437,35 @@ export const withdrawApplication = createServerFn({ method: "POST" })
     const { requireActiveRole } = await import("./phase-two.server");
     await requireActiveRole(context.supabase, context.userId, "job_seeker");
 
+    // Try SECURITY DEFINER RPC first (works safely under RLS without letting seekers
+    // set statuses other than 'withdrawn'). Fallback to direct update if RPC isn't
+    // created yet and a seeker UPDATE policy exists.
+    const rpcClient = context.supabase as unknown as {
+      rpc: (
+        fn: string,
+        args: Record<string, unknown>,
+      ) => Promise<{ data: { id: string; status: string } | null; error: { code?: string; message?: string } | null }>;
+    };
+    const rpcRes = await rpcClient.rpc("withdraw_my_application", {
+      p_application_id: data.applicationId,
+    });
+    if (!rpcRes.error && rpcRes.data) {
+      return rpcRes.data;
+    }
+
     const updated = await context.supabase
       .from("applications")
       .update({ status: "withdrawn" })
       .eq("id", data.applicationId)
       .eq("seeker_id", context.userId)
       .select("id,status")
-      .single();
+      .maybeSingle();
 
-    if (updated.error) {
-      throw new Error("Could not withdraw this application. Please try again.");
+    if (updated.error || !updated.data) {
+      throw new Error(
+        rpcRes.error?.message ||
+          "Could not withdraw this application yet. Ask an administrator to run the withdraw_my_application SQL function in Supabase.",
+      );
     }
     return updated.data;
   });

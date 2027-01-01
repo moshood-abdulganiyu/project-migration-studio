@@ -287,7 +287,11 @@ function FindMatchesWizard() {
             {loaded.resume ? (
               <div className="j10-cv-row" style={{ marginBottom: 0 }}>
                 <div className="j10-cv-badge" aria-hidden="true">
-                  {loaded.resume.file_name.toLowerCase().endsWith(".docx") ? "DOCX" : "PDF"}
+                  {loaded.resume.file_name.toLowerCase().endsWith(".docx")
+                    ? "DOCX"
+                    : loaded.resume.file_name.toLowerCase().endsWith(".doc")
+                      ? "DOC"
+                      : "PDF"}
                 </div>
                 <div className="j10-cv-meta">
                   <strong>{loaded.resume.file_name}</strong>
@@ -306,7 +310,7 @@ function FindMatchesWizard() {
                 </span>
                 <div>
                   <strong>Upload your CV in Profile to match faster</strong>
-                  <small>PDF or DOCX, up to 5 MB</small>
+                  <small>PDF, DOCX or DOC, up to 5 MB</small>
                 </div>
                 <Link className="button button-secondary" to="/seeker/profile">
                   Choose a file

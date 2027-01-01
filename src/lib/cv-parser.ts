@@ -17,12 +17,28 @@ export function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+const WIN_ANSI_MAP: Record<number, string> = {
+  0x85: "...",
+  0x91: "'",
+  0x92: "'",
+  0x93: '"',
+  0x94: '"',
+  0x95: "•",
+  0x96: "–",
+  0x97: "—",
+  0xa0: " ",
+};
+
+function decodeWinAnsiByte(byte: number): string {
+  return WIN_ANSI_MAP[byte] ?? String.fromCharCode(byte);
+}
+
 function decodePdfLiteralString(raw: string): string {
   let out = "";
   for (let i = 0; i < raw.length; i += 1) {
     const ch = raw[i];
     if (ch !== "\\") {
-      out += ch;
+      out += decodeWinAnsiByte(raw.charCodeAt(i));
       continue;
     }
     const next = raw[++i];
@@ -36,7 +52,7 @@ function decodePdfLiteralString(raw: string): string {
       let oct = next;
       if (i + 1 < raw.length && /[0-7]/.test(raw[i + 1] ?? "")) oct += raw[++i];
       if (i + 1 < raw.length && /[0-7]/.test(raw[i + 1] ?? "")) oct += raw[++i];
-      out += String.fromCharCode(parseInt(oct, 8));
+      out += decodeWinAnsiByte(parseInt(oct, 8));
     } else if (next === "\n" || next === "\r") {
       // line continuation
     } else if (next !== undefined) {
@@ -102,14 +118,83 @@ function extractTextFromPdfStream(content: string): string[] {
 }
 
 /**
- * Lightweight PDF text extractor handling uncompressed and FlateDecode streams.
+ * Best-effort zero-dependency text extractor for legacy Word `.doc` (OLE2 binary)
+ * files. Extracts readable ASCII and UTF-16LE runs while filtering out binary noise.
+ */
+export function extractTextFromDocBytes(bytes: Uint8Array): string {
+  const asciiChunks: string[] = [];
+  let current = "";
+
+  for (let i = 0; i < bytes.length; i += 1) {
+    const b = bytes[i] ?? 0;
+    const isReadable = (b >= 32 && b <= 126) || b === 0x0a || b === 0x0d || b === 0x09;
+    if (isReadable) {
+      current += b === 0x0d ? "\n" : String.fromCharCode(b);
+    } else {
+      if (current.trim().length >= 12) {
+        asciiChunks.push(current.trim());
+      }
+      current = "";
+    }
+  }
+  if (current.trim().length >= 12) asciiChunks.push(current.trim());
+
+  const NOISE = /^(Root Entry|WordDocument|SummaryInformation|DocumentSummaryInformation|CompObj|Microsoft Word|Normal\.dot|Times New Roman|Calibri|Arial|bjbj)/i;
+  const cleanedLines = asciiChunks
+    .flatMap((chunk) => chunk.split(/\n+/))
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .filter((line) => line.length >= 4 && !NOISE.test(line) && /[A-Za-z]{2,}/.test(line));
+
+  return cleanedLines.join("\n").slice(0, 60000).trim();
+}
+
+/**
+ * Pure-JS PDF ASCII85Decode filter (used by ReportLab / Python PDF generators
+ * in combination with /FlateDecode).
+ */
+function decodeAscii85(input: string): Uint8Array {
+  const clean = input.replace(/<~|~>|\s+/g, "");
+  const out: number[] = [];
+  let i = 0;
+
+  while (i < clean.length) {
+    if (clean[i] === "z") {
+      out.push(0, 0, 0, 0);
+      i += 1;
+      continue;
+    }
+    const group = clean.slice(i, i + 5);
+    if (group.length < 2) break;
+    const pad = 5 - group.length;
+    const padded = group + "u".repeat(pad);
+    let value = 0;
+    for (let j = 0; j < 5; j += 1) {
+      value = value * 85 + (padded.charCodeAt(j) - 33);
+    }
+    const bytes = [
+      (value >>> 24) & 0xff,
+      (value >>> 16) & 0xff,
+      (value >>> 8) & 0xff,
+      value & 0xff,
+    ];
+    for (let k = 0; k < 4 - pad; k += 1) {
+      out.push(bytes[k]!);
+    }
+    i += group.length;
+  }
+  return new Uint8Array(out);
+}
+
+/**
+ * Lightweight PDF text extractor handling uncompressed, FlateDecode, and
+ * ASCII85Decode + FlateDecode streams (including ReportLab-generated PDFs).
  * Returns "" for image-only scanned PDFs with no text layer.
  */
 export function extractTextFromPdfBytes(bytes: Uint8Array): string {
   const latin1 = new TextDecoder("latin1").decode(bytes);
   const collected: string[] = [];
 
-  const streamRegex = /stream\r?\n/g;
+  const streamRegex = /stream[\t ]*\r?\n/g;
   let match: RegExpExecArray | null;
   let count = 0;
   while ((match = streamRegex.exec(latin1)) !== null && count < 200) {
@@ -122,11 +207,20 @@ export function extractTextFromPdfBytes(bytes: Uint8Array): string {
     let rawEnd = end;
     if (bytes[rawEnd - 1] === 0x0a) rawEnd -= 1;
     if (bytes[rawEnd - 1] === 0x0d) rawEnd -= 1;
-    const slice = bytes.subarray(start, rawEnd);
+    let slice = bytes.subarray(start, rawEnd);
 
-    const headerStart = Math.max(0, match.index - 240);
+    const headerStart = Math.max(0, match.index - 320);
     const dict = latin1.slice(headerStart, match.index);
+    const isAscii85 = /\/ASCII85Decode\b/.test(dict);
     const isFlate = /\/FlateDecode\b/.test(dict);
+
+    if (isAscii85) {
+      try {
+        slice = decodeAscii85(new TextDecoder("latin1").decode(slice));
+      } catch {
+        continue;
+      }
+    }
 
     let decodedText = "";
     if (isFlate) {
@@ -166,15 +260,17 @@ type SectionKey =
   | "education"
   | "skills"
   | "certifications"
-  | "projects";
+  | "projects"
+  | "additional";
 
 const SECTION_HEADINGS: Array<{ key: SectionKey; pattern: RegExp }> = [
   { key: "summary", pattern: /^(?:professional\s+summary|career\s+summary|summary|profile|objective|about\s+me|executive\s+summary)$/i },
   { key: "experience", pattern: /^(?:work\s+experience|professional\s+experience|employment\s+history|experience|work\s+history|career\s+history)$/i },
   { key: "education", pattern: /^(?:education|academic\s+background|academic\s+qualifications|qualifications)$/i },
-  { key: "skills", pattern: /^(?:skills|technical\s+skills|core\s+competencies|key\s+skills|competencies|tools\s*&?\s*technologies)$/i },
-  { key: "certifications", pattern: /^(?:certifications?|licenses?|licences?|professional\s+certifications?|memberships?|credentials?)$/i },
+  { key: "skills", pattern: /^(?:skills|core\s+skills|technical\s+skills|core\s+competencies|key\s+skills|competencies|tools\s*&?\s*technologies)$/i },
+  { key: "certifications", pattern: /^(?:certifications?(?:\s+and\s+training)?|training\s+and\s+certifications?|licenses?|licences?|professional\s+certifications?|memberships?|credentials?)$/i },
   { key: "projects", pattern: /^(?:projects?|key\s+projects?|notable\s+projects?|portfolio)$/i },
+  { key: "additional", pattern: /^(?:additional\s+information|other\s+information|languages?|nysc)$/i },
 ];
 
 const LOCATION_PATTERNS = [
@@ -197,6 +293,7 @@ function splitSections(rawText: string): Record<SectionKey, string[]> {
     skills: [],
     certifications: [],
     projects: [],
+    additional: [],
   };
 
   let current: SectionKey = "header";
@@ -316,11 +413,18 @@ export function parseCvTextToProfile(
     years: number;
   }> = [];
 
-  for (const line of sections.experience) {
+  for (let i = 0; i < sections.experience.length; i += 1) {
+    const line = sections.experience[i]!;
     const range = DATE_RANGE_REGEX.exec(line);
     if (range) {
       const before = line.slice(0, range.index).replace(/[\s|–—,\-]+$/, "").trim();
-      const parts = before.split(/\s*(?:\||—|–|\bat\b|,)\s*/).filter(Boolean);
+      const sourceHeader =
+        before.length >= 2
+          ? before
+          : i > 0 && (sections.experience[i - 1] ?? "").length <= 120
+            ? (sections.experience[i - 1] ?? "")
+            : "";
+      const parts = sourceHeader.split(/\s*(?:\||—|–|\bat\b|,)\s*/).filter(Boolean);
       const title = (parts[0] || "Role").slice(0, 180);
       const company = parts[1] ? parts[1].slice(0, 180) : null;
       const endRaw = range[2] ?? "";
@@ -367,10 +471,24 @@ export function parseCvTextToProfile(
         parts[0] ??
         "Qualification";
       const fieldMatch = /\bin\s+([A-Za-z &/]+)/i.exec(line);
+      let inferredField = fieldMatch?.[1]?.trim() ?? null;
+      if (!inferredField && degMatch) {
+        const degreePart =
+          parts.find((p) => DEGREE_PATTERN.test(p)) ?? line;
+        const remainder = degreePart
+          .replace(DEGREE_PATTERN, "")
+          .replace(/^[\s.,:\-–—]+/, "")
+          .replace(/\b(19|20)\d{2}\b/g, "")
+          .replace(/[|]/g, "")
+          .trim();
+        if (remainder.length >= 2 && !/university|polytechnic|college|institute/i.test(remainder)) {
+          inferredField = remainder;
+        }
+      }
       education.push({
         institution: inst.slice(0, 180),
         degree,
-        field: fieldMatch?.[1]?.trim().slice(0, 120) ?? null,
+        field: inferredField ? inferredField.slice(0, 120) : null,
         start_year: years.length >= 2 ? years[0]! : null,
         end_year: years.length >= 2 ? years[1]! : years[0] ?? null,
       });
@@ -400,6 +518,17 @@ export function parseCvTextToProfile(
     }
   }
 
+  for (const line of sections.additional) {
+    if (/nysc/i.test(line)) {
+      const yr = line.match(/\b(19|20)\d{2}\b/);
+      certifications.push({
+        name: line.replace(/\b(19|20)\d{2}\b/, "").replace(/[(),\-–—:]+$/g, "").trim().slice(0, 180) || "NYSC",
+        issuer: "NYSC",
+        year: yr ? Number(yr[0]) : null,
+      });
+    }
+  }
+
   // Projects
   const projects: Array<{ name: string; description: string | null }> = [];
   for (const line of sections.projects) {
@@ -422,6 +551,30 @@ export function parseCvTextToProfile(
     certifications: certifications.slice(0, 20),
     projects: projects.slice(0, 20),
   });
+}
+
+export function extractContactFromCvText(rawText: string): {
+  full_name: string | null;
+  email: string | null;
+  phone: string | null;
+} {
+  const top = rawText.slice(0, 800);
+  const emailMatch = top.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+  const phoneMatch = top.match(/\+?\d[\d\s\-()]{8,18}\d/);
+  const lines = top
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(
+      (l) =>
+        l.length >= 3 &&
+        l.length <= 60 &&
+        !/[@|]|https?:\/\/|\d/.test(l),
+    );
+  return {
+    full_name: lines[0] ?? null,
+    email: emailMatch?.[0] ?? null,
+    phone: phoneMatch?.[0]?.replace(/\s+/g, " ").trim() ?? null,
+  };
 }
 
 export function hasExtractedContent(profile: ExtractedProfile): boolean {

@@ -21,6 +21,7 @@ import {
 } from "@/lib/profile.functions";
 import { profileOptions, skillsOptions } from "@/lib/phase-two.queries";
 import {
+  DOC_MIME,
   DOCX_MIME,
   PDF_MIME,
   formatZodIssue,
@@ -136,6 +137,15 @@ export function ProfileEditor() {
           projects: extracted.projects,
           skills: canonicalSkills,
         }));
+        if (
+          "contact" in r &&
+          r.contact &&
+          typeof r.contact === "object" &&
+          typeof (r.contact as { phone?: string | null }).phone === "string" &&
+          !phone.trim()
+        ) {
+          setPhone((r.contact as { phone: string }).phone);
+        }
         setCvError("");
         setFormError("");
         const parts: string[] = [];
@@ -347,7 +357,11 @@ export function ProfileEditor() {
             {resume ? (
               <div className="j10-cv-row">
                 <div className="j10-cv-badge" aria-hidden="true">
-                  {resume.file_name.toLowerCase().endsWith(".docx") ? "DOCX" : "PDF"}
+                  {resume.file_name.toLowerCase().endsWith(".docx")
+                    ? "DOCX"
+                    : resume.file_name.toLowerCase().endsWith(".doc")
+                      ? "DOC"
+                      : "PDF"}
                 </div>
                 <div className="j10-cv-meta">
                   <strong>{resume.file_name}</strong>
@@ -375,7 +389,7 @@ export function ProfileEditor() {
               >
                 <UploadCloud size={28} />
                 <strong>Drag and drop your CV here</strong>
-                <p>PDF or DOCX · Up to 5 MB</p>
+                <p>PDF, DOCX or DOC · Up to 5 MB</p>
                 <button
                   type="button"
                   className="button button-secondary"
@@ -392,7 +406,7 @@ export function ProfileEditor() {
               aria-label="Upload CV"
               type="file"
               hidden
-              accept={`${PDF_MIME},${DOCX_MIME},.pdf,.docx`}
+              accept={`${PDF_MIME},${DOCX_MIME},${DOC_MIME},.pdf,.docx,.doc`}
               onChange={(e) => {
                 const file = e.target.files?.[0];
                 e.target.value = "";

@@ -230,6 +230,7 @@ export const extractCv = createServerFn({ method: "POST" })
         error: null,
         source: outcome.source,
         notice: outcome.notice,
+        contact: outcome.contact,
       };
     } catch (error) {
       console.error(
@@ -240,6 +241,7 @@ export const extractCv = createServerFn({ method: "POST" })
         profile: null,
         source: null,
         notice: null,
+        contact: null,
         error:
           "We could not read text from this CV (it may be a scanned image PDF). Your upload is safe; enter your details manually and review before saving.",
       };

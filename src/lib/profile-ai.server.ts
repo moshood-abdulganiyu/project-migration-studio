@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   extractedProfileSchema,
   normalizeExtractedProfile,
+  DOC_MIME,
   DOCX_MIME,
   validateCvSignature,
   MAX_CV_BYTES,
@@ -11,6 +12,8 @@ import {
 import { readDocx } from "./phase-two.server";
 import {
   bytesToBase64,
+  extractContactFromCvText,
+  extractTextFromDocBytes,
   extractTextFromPdfBytes,
   hasExtractedContent,
   parseCvTextToProfile,
@@ -64,10 +67,17 @@ export type CvExtractionOutcome = {
   profile: ExtractedProfile;
   source: "ai" | "local";
   notice: string | null;
+  contact: {
+    full_name: string | null;
+    email: string | null;
+    phone: string | null;
+  };
 };
 
 function readRawCvText(bytes: Uint8Array, mime: string): string {
-  return mime === DOCX_MIME ? readDocx(bytes) : extractTextFromPdfBytes(bytes);
+  if (mime === DOCX_MIME) return readDocx(bytes);
+  if (mime === DOC_MIME) return extractTextFromDocBytes(bytes);
+  return extractTextFromPdfBytes(bytes);
 }
 
 export async function extractProfile(
@@ -111,11 +121,11 @@ export async function extractProfileWithFallback(
       ].join("\n");
 
       const content =
-        mime === DOCX_MIME
+        mime === DOCX_MIME || mime === DOC_MIME
           ? [
               {
                 type: "input_text" as const,
-                text: `${instruction}\n\nCV text:\n${readDocx(bytes)}`,
+                text: `${instruction}\n\nCV text:\n${readRawCvText(bytes, mime)}`,
               },
             ]
           : [
@@ -145,7 +155,13 @@ export async function extractProfileWithFallback(
 
       if (!completed || !output.trim()) throw new Error("Incomplete extraction");
       const parsed = normalizeExtractedProfile(JSON.parse(output));
-      return { profile: parsed, source: "ai", notice: null };
+      const contactText = mime === DOCX_MIME || mime === DOC_MIME ? readRawCvText(bytes, mime) : "";
+      return {
+        profile: parsed,
+        source: "ai",
+        notice: null,
+        contact: extractContactFromCvText(contactText),
+      };
     } catch (error) {
       console.warn(
         "AI CV extraction fell back to local parser:",
@@ -166,6 +182,7 @@ export async function extractProfileWithFallback(
   return {
     profile: localDraft,
     source: "local",
+    contact: extractContactFromCvText(rawText),
     notice:
       "We read the text directly from your CV because the AI reader was temporarily unavailable. Please double-check every field before saving.",
   };
