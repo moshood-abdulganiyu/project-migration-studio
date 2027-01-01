@@ -6,12 +6,13 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   CheckCircle2,
-  FileText,
+  LogOut,
   Plus,
   ShieldCheck,
   UploadCloud,
   X,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import {
   uploadCv,
   extractCv,
@@ -35,7 +36,7 @@ import {
 import { Field, Message } from "./PhaseTwoFields";
 import { ProfileSections } from "./ProfileSections";
 
-export function ProfileEditor() {
+export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) {
   const { data: loaded } = useSuspenseQuery(profileOptions());
   const { data: skills } = useSuspenseQuery(skillsOptions());
   const [draft, setDraft] = useState<ProfileDraft>(loaded.profile);
@@ -57,6 +58,7 @@ export function ProfileEditor() {
   const [salaryExpectation, setSalaryExpectation] = useState(
     loadedContact.salary_expectation ?? "",
   );
+  const [cvFullName, setCvFullName] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
@@ -137,14 +139,14 @@ export function ProfileEditor() {
           projects: extracted.projects,
           skills: canonicalSkills,
         }));
-        if (
-          "contact" in r &&
-          r.contact &&
-          typeof r.contact === "object" &&
-          typeof (r.contact as { phone?: string | null }).phone === "string" &&
-          !phone.trim()
-        ) {
-          setPhone((r.contact as { phone: string }).phone);
+        if ("contact" in r && r.contact && typeof r.contact === "object") {
+          const c = r.contact as { full_name?: string | null; phone?: string | null };
+          if (typeof c.phone === "string" && !phone.trim()) {
+            setPhone(c.phone);
+          }
+          if (typeof c.full_name === "string" && c.full_name.trim()) {
+            setCvFullName(c.full_name.trim());
+          }
         }
         setCvError("");
         setFormError("");
@@ -300,22 +302,34 @@ export function ProfileEditor() {
         ? "Profile hidden"
         : "Visible only to employers you apply to";
 
+  const accountName =
+    "full_name" in loaded && typeof loaded.full_name === "string"
+      ? loaded.full_name.trim()
+      : "";
+  const emailPrefix = accountEmail ? (accountEmail.split("@")[0] ?? "").trim() : "";
+  const displayName = cvFullName || accountName || emailPrefix || "Your profile";
+  const nameWords = displayName.split(/\s+/).filter(Boolean);
+  const avatarInitials =
+    nameWords.length >= 2
+      ? `${nameWords[0]?.[0] ?? ""}${nameWords[nameWords.length - 1]?.[0] ?? ""}`.toUpperCase()
+      : displayName.slice(0, 2).toUpperCase();
+
   return (
     <div className="j10-page">
       {/* J10 Hero Card */}
       <section className="j10-hero" aria-label="Profile summary">
         <div className="j10-hero-main">
           <div className="j10-avatar" aria-hidden="true">
-            {(draft.headline || "PR").trim().slice(0, 2).toUpperCase()}
+            {avatarInitials}
           </div>
           <div className="j10-hero-copy">
-            <h1>Your profile</h1>
+            <h1>{displayName}</h1>
             <p className="j10-hero-sub">
               {draft.headline.trim() || "Add your professional headline"}
               {totalYears > 0 ? ` · ${totalYears} ${totalYears === 1 ? "year" : "years"}' experience` : ""}
             </p>
             <p className="j10-hero-meta">
-              {draft.location.trim() || "Location not set"}
+              {[draft.location.trim() || "Location not set", accountEmail].filter(Boolean).join(" · ")}
             </p>
             <span
               className={`j10-vis-badge${
@@ -706,6 +720,12 @@ export function ProfileEditor() {
           <section className="j10-card">
             <h2 className="j10-side-title">Contact details</h2>
             <div className="j10-contact-form">
+              {accountEmail && (
+                <div className="j10-email-row">
+                  <span>Email</span>
+                  <strong>{accountEmail}</strong>
+                </div>
+              )}
               <label className="j02-field">
                 <span>Phone number</span>
                 <input
@@ -758,6 +778,23 @@ export function ProfileEditor() {
               <li>Confirm and save</li>
             </ol>
           </section>
+
+          <div className="j10-logout-card">
+            <button
+              type="button"
+              className="button button-secondary j10-logout-btn"
+              disabled={busy}
+              onClick={async () => {
+                await qc.cancelQueries();
+                qc.clear();
+                await supabase.auth.signOut();
+                window.location.assign("/auth");
+              }}
+            >
+              <LogOut size={16} aria-hidden="true" />
+              Log out
+            </button>
+          </div>
         </aside>
       </div>
     </div>

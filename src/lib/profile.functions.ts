@@ -19,11 +19,14 @@ export const getProfile = createServerFn({ method: "GET" })
 
     const db = context.supabase;
     const userId = context.userId;
-    const main = await db
-      .from("seeker_profiles")
-      .select("headline,summary,location,visibility,preferences,updated_at")
-      .eq("id", userId)
-      .single();
+    const [main, accountProfile] = await Promise.all([
+      db
+        .from("seeker_profiles")
+        .select("headline,summary,location,visibility,preferences,updated_at")
+        .eq("id", userId)
+        .single(),
+      db.from("profiles").select("full_name").eq("id", userId).single(),
+    ]);
     if (main.error) throw new Error("Could not load your profile.");
 
     const results = await Promise.all([
@@ -81,6 +84,7 @@ export const getProfile = createServerFn({ method: "GET" })
         skills: mergedSkills,
       },
       customSkills,
+      full_name: accountProfile.data?.full_name?.trim() ?? "",
       visibility: main.data.visibility,
       contact: (() => {
         const prefs =

@@ -13,6 +13,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ChevronDown,
   FileText,
   Flag,
   LayoutDashboard,
@@ -176,6 +177,7 @@ export function DashboardShell({
   const isEmployer = role === "employer";
   const isSeeker = role === "job_seeker";
   const [notifOpen, setNotifOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const qc = useQueryClient();
 
   const { data: adminCounts } = useQuery({
@@ -397,20 +399,74 @@ export function DashboardShell({
             </div>
           )}
 
-          <div className="recruit-account">
-            <span
-              className={`recruit-avatar${
-                isAdmin ? " recruit-avatar-admin" : isEmployer ? " recruit-avatar-employer" : ""
-              }`}
-              aria-hidden="true"
+          <div
+            className="recruit-account-menu"
+            onMouseEnter={() => setAccountOpen(true)}
+            onMouseLeave={() => setAccountOpen(false)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setAccountOpen(false);
+            }}
+          >
+            <button
+              type="button"
+              className="recruit-account-trigger"
+              aria-haspopup="menu"
+              aria-expanded={accountOpen}
+              aria-label="Account menu"
+              onClick={() => setAccountOpen((open) => !open)}
             >
-              {initials}
-            </span>
-            {!isEmployer && !isSeeker && (
-              <span className="recruit-account-copy">
-                <strong>{isAdmin ? "Super admin" : view.label}</strong>
-                <small>{account.email}</small>
+              <span
+                className={`recruit-avatar${
+                  isAdmin ? " recruit-avatar-admin" : isEmployer ? " recruit-avatar-employer" : ""
+                }`}
+                aria-hidden="true"
+              >
+                {initials}
               </span>
+              {!isEmployer && !isSeeker && (
+                <span className="recruit-account-copy">
+                  <strong>{isAdmin ? "Super admin" : view.label}</strong>
+                  <small>{account.email}</small>
+                </span>
+              )}
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={`recruit-account-caret${isAdmin ? " is-inverse" : ""}`}
+              />
+            </button>
+
+            {accountOpen && (
+              <div className="recruit-account-dropdown" role="menu" aria-label="Account actions">
+                <div className="recruit-account-meta">
+                  <strong>{displayName || view.label}</strong>
+                  <small>{account.email}</small>
+                </div>
+                {isSeeker && (
+                  <Link
+                    role="menuitem"
+                    to="/seeker/profile"
+                    className="recruit-dropdown-link"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <UserRound size={15} aria-hidden="true" />
+                    My profile
+                  </Link>
+                )}
+                {isEmployer && (
+                  <Link
+                    role="menuitem"
+                    to="/employer/company"
+                    className="recruit-dropdown-link"
+                    onClick={() => setAccountOpen(false)}
+                  >
+                    <Building2 size={15} aria-hidden="true" />
+                    Company profile
+                  </Link>
+                )}
+                <div className="recruit-dropdown-sep" role="separator" />
+                <DashboardSignOut compact />
+              </div>
             )}
           </div>
         </div>
@@ -583,7 +639,13 @@ export function DashboardShell({
   );
 }
 
-export function DashboardSignOut() {
+export function DashboardSignOut({
+  compact = false,
+  className = "",
+}: {
+  compact?: boolean;
+  className?: string;
+} = {}) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -601,9 +663,31 @@ export function DashboardSignOut() {
     }
     await navigate({ to: "/auth", replace: true });
   }
+  if (compact) {
+    return (
+      <div>
+        <button
+          type="button"
+          role="menuitem"
+          className="recruit-dropdown-signout"
+          disabled={busy}
+          onClick={() => void signOut()}
+        >
+          <LogOut size={15} aria-hidden="true" />
+          {busy ? "Signing out…" : "Log out"}
+        </button>
+        {error && <p role="alert" style={{ margin: "6px 10px 0", fontSize: 12 }}>{error}</p>}
+      </div>
+    );
+  }
   return (
     <div>
-      <button className="button button-secondary" disabled={busy} onClick={() => void signOut()}>
+      <button
+        type="button"
+        className={`button button-secondary${className ? ` ${className}` : ""}`}
+        disabled={busy}
+        onClick={() => void signOut()}
+      >
         <LogOut size={16} />
         {busy ? "Signing out…" : "Sign out"}
       </button>

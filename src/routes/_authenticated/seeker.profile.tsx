@@ -20,11 +20,7 @@ export const Route = createFileRoute("/_authenticated/seeker/profile")({
       "Your professional profile",
       "Upload your CV privately, review extracted details and save your SmartRecruit profile.",
     ),
-  component: () => (
-    <DashboardShell role="job_seeker" activeItem="Profile">
-      <ProfileEditor />
-    </DashboardShell>
-  ),
+  component: ProfileScreen,
   errorComponent: ({ error }) => {
     const router = useRouter();
     return (
@@ -39,3 +35,12 @@ export const Route = createFileRoute("/_authenticated/seeker/profile")({
   },
   notFoundComponent: () => <p>Profile not found.</p>,
 });
+
+function ProfileScreen() {
+  const { account } = Route.useRouteContext();
+  return (
+    <DashboardShell role="job_seeker" activeItem="Profile">
+      <ProfileEditor accountEmail={account.email} />
+    </DashboardShell>
+  );
+}

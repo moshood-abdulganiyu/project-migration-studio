@@ -1274,6 +1274,28 @@ a.e02-kpi-card:hover { border-color: var(--teal-dark); transform: translateY(-1p
 .auth-google-btn:hover { background: oklch(0.975 0.005 250); border-color: oklch(0.76 0.015 250); }
 .auth-google-btn:disabled { opacity: 0.6; cursor: not-allowed; }
 .j10-contact-form { display: grid; gap: 12px; }
+.j10-email-row { padding-bottom: 10px; border-bottom: 1px solid var(--line); display: grid; gap: 2px; }
+.j10-email-row span { font-size: 12px; color: var(--muted); }
+.j10-email-row strong { font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+.j10-logout-card { display: grid; }
+.j10-logout-btn { width: 100%; justify-content: center; color: oklch(0.46 0.17 25) !important; border-color: oklch(0.84 0.07 25) !important; background: var(--paper) !important; }
+.j10-logout-btn:hover { background: oklch(0.97 0.02 25) !important; }
+
+/* Topbar Account Dropdown Menu */
+.recruit-account-menu { position: relative; display: flex; align-items: center; }
+.recruit-account-trigger { display: inline-flex; align-items: center; gap: 8px; padding: 3px 6px 3px 3px; border: 0; border-radius: 999px; background: transparent; cursor: pointer; color: inherit; font: inherit; }
+.recruit-account-trigger:hover { background: oklch(0.5 0.01 250 / 0.08); }
+.recruit-account-caret { color: var(--muted); transition: transform 140ms ease; }
+.recruit-account-caret.is-inverse { color: oklch(0.86 0.01 250); }
+.recruit-account-dropdown { position: absolute; top: calc(100% + 4px); right: 0; z-index: 50; min-width: 220px; padding: 8px; border-radius: 14px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 12px 32px oklch(0.18 0.03 255 / 0.14); display: grid; gap: 2px; color: var(--ink); }
+.recruit-account-meta { padding: 8px 10px 10px; display: grid; gap: 2px; }
+.recruit-account-meta strong { font-size: 13px; color: var(--ink); }
+.recruit-account-meta small { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.recruit-dropdown-link, .recruit-dropdown-signout { width: 100%; display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 0; border-radius: 9px; background: transparent; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); text-decoration: none; cursor: pointer; text-align: left; }
+.recruit-dropdown-link:hover { background: oklch(0.96 0.006 250); }
+.recruit-dropdown-signout { color: oklch(0.46 0.17 25); }
+.recruit-dropdown-signout:hover { background: oklch(0.97 0.025 25); }
+.recruit-dropdown-sep { height: 1px; background: var(--line); margin: 4px 0; }
 
 /* A01 Admin Dashboard & Shared Admin Layout */
 .a07-report-ready { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 10px; background: oklch(0.95 0.04 162); color: oklch(0.32 0.09 162); font-size: 13px; font-weight: 600; }
