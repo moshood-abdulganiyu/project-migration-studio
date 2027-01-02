@@ -30,6 +30,7 @@ describe("App routing", () => {
     "/employer/company",
     "/employer/applicants",
     "/employer/interviews",
+    "/employer/messages",
     "/employer/jobs",
     "/employer/jobs/new",
     "/employer/jobs/223e4567-e89b-12d3-a456-426614174000/edit",

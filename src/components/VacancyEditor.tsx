@@ -150,6 +150,15 @@ export function VacancyEditor({ id }: { id: string | null }) {
   const [skillInput, setSkillInput] = useState("");
   const [expInput, setExpInput] = useState("");
   const [expYears, setExpYears] = useState("");
+  const [openings, setOpenings] = useState(1);
+  const [showSalaryRange, setShowSalaryRange] = useState(true);
+  const [experienceLevel, setExperienceLevel] = useState("Junior");
+  const [minYearsOverall, setMinYearsOverall] = useState(() => {
+    const first = data.requirements.find(
+      (r) => r.category === "experience" && typeof r.min_years === "number",
+    );
+    return first?.min_years ?? 0;
+  });
   const [readNote, setReadNote] = useState("");
   const [flash, setFlash] = useState<"" | "saved" | "published" | "closed">("");
   const [error, setError] = useState("");
@@ -490,12 +499,60 @@ export function VacancyEditor({ id }: { id: string | null }) {
             </div>
 
             <div className="p2-grid">
+              <Field label="Experience level">
+                <select
+                  value={experienceLevel}
+                  onChange={(e) => setExperienceLevel(e.target.value)}
+                >
+                  <option value="Internship">Internship</option>
+                  <option value="Graduate Trainee">Graduate Trainee</option>
+                  <option value="NYSC">NYSC</option>
+                  <option value="Entry-level">Entry-level</option>
+                  <option value="Junior">Junior</option>
+                  <option value="Mid-level">Mid-level</option>
+                  <option value="Senior">Senior</option>
+                </select>
+              </Field>
               <Field label="Location">
                 <input
                   maxLength={4000}
                   placeholder="e.g. Victoria Island, Lagos"
                   value={draft.location}
                   onChange={(e) => set("location", e.target.value)}
+                />
+              </Field>
+            </div>
+
+            <div className="e04-salary-row">
+              <Field label="Salary from (₦ a month)">
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="e.g. 300000"
+                  value={draft.salary_min ?? ""}
+                  onChange={(e) =>
+                    set("salary_min", e.target.value === "" ? null : Number(e.target.value))
+                  }
+                />
+              </Field>
+              <Field label="Salary to (₦ a month)">
+                <input
+                  type="number"
+                  min={0}
+                  placeholder="e.g. 500000"
+                  value={draft.salary_max ?? ""}
+                  onChange={(e) =>
+                    set("salary_max", e.target.value === "" ? null : Number(e.target.value))
+                  }
+                />
+              </Field>
+              <Field label="Openings">
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  value={openings}
+                  onChange={(e) => setOpenings(Math.max(1, Number(e.target.value) || 1))}
                 />
               </Field>
               <Field label="Closing date">
@@ -505,27 +562,16 @@ export function VacancyEditor({ id }: { id: string | null }) {
                   onChange={(e) => set("closing_date", e.target.value || null)}
                 />
               </Field>
-              <Field label="Salary from (₦ a month, optional)">
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.salary_min ?? ""}
-                  onChange={(e) =>
-                    set("salary_min", e.target.value === "" ? null : Number(e.target.value))
-                  }
-                />
-              </Field>
-              <Field label="Salary to (₦ a month, optional)">
-                <input
-                  type="number"
-                  min={0}
-                  value={draft.salary_max ?? ""}
-                  onChange={(e) =>
-                    set("salary_max", e.target.value === "" ? null : Number(e.target.value))
-                  }
-                />
-              </Field>
             </div>
+
+            <label className="p2-check" style={{ marginTop: 6 }}>
+              <input
+                type="checkbox"
+                checked={showSalaryRange}
+                onChange={(e) => setShowSalaryRange(e.target.checked)}
+              />
+              Show the salary range to candidates
+            </label>
           </section>
 
           <section className="p2-panel e02-card">
@@ -542,6 +588,21 @@ export function VacancyEditor({ id }: { id: string | null }) {
               missing one are flagged. <strong>Preferred</strong> items add to the score without
               ruling anyone out.
             </p>
+
+            <div style={{ maxWidth: 220, marginBottom: 16 }}>
+              <Field label="Minimum years of experience">
+                <input
+                  type="number"
+                  min={0}
+                  max={50}
+                  value={minYearsOverall}
+                  onChange={(e) => {
+                    const yrs = Math.max(0, Math.min(50, Number(e.target.value) || 0));
+                    setMinYearsOverall(yrs);
+                  }}
+                />
+              </Field>
+            </div>
 
             {/* Qualifications */}
             <div className="e04-req-group">
@@ -701,10 +762,18 @@ export function VacancyEditor({ id }: { id: string | null }) {
           <dl className="e04-summary-dl">
             <dt>Status</dt>
             <dd>{statusInfo.label}</dd>
+            <dt>Level</dt>
+            <dd>{experienceLevel}</dd>
+            <dt>Openings</dt>
+            <dd>{openings}</dd>
+            <dt>Min. experience</dt>
+            <dd>{minYearsOverall > 0 ? `${minYearsOverall} yrs` : "Any"}</dd>
             <dt>Requirements</dt>
             <dd>
               {essCount} essential, {prefCount} preferred
             </dd>
+            <dt>Salary shown</dt>
+            <dd>{showSalaryRange ? "Yes" : "Hidden"}</dd>
             <dt>Closes</dt>
             <dd>
               {draft.closing_date

@@ -24,6 +24,7 @@ import { Route as AuthenticatedEmployerApplicantsRouteImport } from './routes/_a
 import { Route as AuthenticatedEmployerCompanyRouteImport } from './routes/_authenticated/employer.company'
 import { Route as AuthenticatedEmployerDashboardRouteImport } from './routes/_authenticated/employer.dashboard'
 import { Route as AuthenticatedEmployerInterviewsRouteImport } from './routes/_authenticated/employer.interviews'
+import { Route as AuthenticatedEmployerMessagesRouteImport } from './routes/_authenticated/employer.messages'
 import { Route as AuthenticatedSeekerApplicationsRouteImport } from './routes/_authenticated/seeker.applications'
 import { Route as AuthenticatedSeekerDashboardRouteImport } from './routes/_authenticated/seeker.dashboard'
 import { Route as AuthenticatedSeekerFindMatchesRouteImport } from './routes/_authenticated/seeker.find-matches'
@@ -120,6 +121,12 @@ const AuthenticatedEmployerInterviewsRoute =
     path: '/employer/interviews',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedEmployerMessagesRoute =
+  AuthenticatedEmployerMessagesRouteImport.update({
+    id: '/employer/messages',
+    path: '/employer/messages',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSeekerApplicationsRoute =
   AuthenticatedSeekerApplicationsRouteImport.update({
     id: '/seeker/applications',
@@ -202,6 +209,7 @@ export interface FileRoutesByFullPath {
   '/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/employer/interviews': typeof AuthenticatedEmployerInterviewsRoute
+  '/employer/messages': typeof AuthenticatedEmployerMessagesRoute
   '/seeker/applications': typeof AuthenticatedSeekerApplicationsRoute
   '/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
   '/seeker/find-matches': typeof AuthenticatedSeekerFindMatchesRoute
@@ -229,6 +237,7 @@ export interface FileRoutesByTo {
   '/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/employer/interviews': typeof AuthenticatedEmployerInterviewsRoute
+  '/employer/messages': typeof AuthenticatedEmployerMessagesRoute
   '/seeker/applications': typeof AuthenticatedSeekerApplicationsRoute
   '/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
   '/seeker/find-matches': typeof AuthenticatedSeekerFindMatchesRoute
@@ -258,6 +267,7 @@ export interface FileRoutesById {
   '/_authenticated/employer/company': typeof AuthenticatedEmployerCompanyRoute
   '/_authenticated/employer/dashboard': typeof AuthenticatedEmployerDashboardRoute
   '/_authenticated/employer/interviews': typeof AuthenticatedEmployerInterviewsRoute
+  '/_authenticated/employer/messages': typeof AuthenticatedEmployerMessagesRoute
   '/_authenticated/seeker/applications': typeof AuthenticatedSeekerApplicationsRoute
   '/_authenticated/seeker/dashboard': typeof AuthenticatedSeekerDashboardRoute
   '/_authenticated/seeker/find-matches': typeof AuthenticatedSeekerFindMatchesRoute
@@ -287,6 +297,7 @@ export interface FileRouteTypes {
     | '/employer/company'
     | '/employer/dashboard'
     | '/employer/interviews'
+    | '/employer/messages'
     | '/seeker/applications'
     | '/seeker/dashboard'
     | '/seeker/find-matches'
@@ -314,6 +325,7 @@ export interface FileRouteTypes {
     | '/employer/company'
     | '/employer/dashboard'
     | '/employer/interviews'
+    | '/employer/messages'
     | '/seeker/applications'
     | '/seeker/dashboard'
     | '/seeker/find-matches'
@@ -342,6 +354,7 @@ export interface FileRouteTypes {
     | '/_authenticated/employer/company'
     | '/_authenticated/employer/dashboard'
     | '/_authenticated/employer/interviews'
+    | '/_authenticated/employer/messages'
     | '/_authenticated/seeker/applications'
     | '/_authenticated/seeker/dashboard'
     | '/_authenticated/seeker/find-matches'
@@ -469,6 +482,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEmployerInterviewsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/employer/messages': {
+      id: '/_authenticated/employer/messages'
+      path: '/employer/messages'
+      fullPath: '/employer/messages'
+      preLoaderRoute: typeof AuthenticatedEmployerMessagesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/seeker/applications': {
       id: '/_authenticated/seeker/applications'
       path: '/seeker/applications'
@@ -561,6 +581,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEmployerCompanyRoute: typeof AuthenticatedEmployerCompanyRoute
   AuthenticatedEmployerDashboardRoute: typeof AuthenticatedEmployerDashboardRoute
   AuthenticatedEmployerInterviewsRoute: typeof AuthenticatedEmployerInterviewsRoute
+  AuthenticatedEmployerMessagesRoute: typeof AuthenticatedEmployerMessagesRoute
   AuthenticatedSeekerApplicationsRoute: typeof AuthenticatedSeekerApplicationsRoute
   AuthenticatedSeekerDashboardRoute: typeof AuthenticatedSeekerDashboardRoute
   AuthenticatedSeekerFindMatchesRoute: typeof AuthenticatedSeekerFindMatchesRoute
@@ -586,6 +607,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEmployerCompanyRoute: AuthenticatedEmployerCompanyRoute,
   AuthenticatedEmployerDashboardRoute: AuthenticatedEmployerDashboardRoute,
   AuthenticatedEmployerInterviewsRoute: AuthenticatedEmployerInterviewsRoute,
+  AuthenticatedEmployerMessagesRoute: AuthenticatedEmployerMessagesRoute,
   AuthenticatedSeekerApplicationsRoute: AuthenticatedSeekerApplicationsRoute,
   AuthenticatedSeekerDashboardRoute: AuthenticatedSeekerDashboardRoute,
   AuthenticatedSeekerFindMatchesRoute: AuthenticatedSeekerFindMatchesRoute,

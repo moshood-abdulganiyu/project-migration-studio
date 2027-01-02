@@ -252,13 +252,9 @@ function EmployerJobMatchesView({ jobId }: { jobId: string }) {
                     <Link className="button button-secondary" to="/employer/applicants">
                       Manage in Applicants
                     </Link>
-                    <span
-                      className="button button-quiet"
-                      aria-disabled="true"
-                      title="Messaging requires the public.messages table in Supabase"
-                    >
-                      Message (Soon)
-                    </span>
+                    <Link className="button button-quiet" to="/employer/messages">
+                      Message
+                    </Link>
                   </div>
                 </div>
               </>

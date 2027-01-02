@@ -59,6 +59,9 @@ export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) 
     loadedContact.salary_expectation ?? "",
   );
   const [cvFullName, setCvFullName] = useState("");
+  const [editingSections, setEditingSections] = useState(
+    () => loaded.profile.experience.length === 0 && loaded.profile.education.length === 0,
+  );
   const input = useRef<HTMLInputElement>(null);
   const qc = useQueryClient();
 
@@ -150,6 +153,7 @@ export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) 
         }
         setCvError("");
         setFormError("");
+        setEditingSections(true);
         const parts: string[] = [];
         if (extracted.headline) parts.push("headline");
         if (extracted.summary) parts.push("summary");
@@ -191,6 +195,9 @@ export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) 
         description: "Your reviewed details and skills are now active for job matching.",
       });
       setReviewed(false);
+      if (draft.experience.length > 0 || draft.education.length > 0) {
+        setEditingSections(false);
+      }
     },
     onError: (err) => {
       const msg = err instanceof Error ? err.message : "Could not save your profile.";
@@ -627,6 +634,33 @@ export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) 
                     Add skill
                   </button>
                 </div>
+                {(() => {
+                  const existingLower = new Set(draft.skills.map((s) => s.toLowerCase()));
+                  const suggestions = skills
+                    .filter((s) => !existingLower.has(s.name.toLowerCase()))
+                    .slice(0, 4);
+                  if (suggestions.length === 0) return null;
+                  return (
+                    <div className="j10-suggest-row">
+                      <small>Asked for in your matches:</small>
+                      <div className="j10-suggest-pills">
+                        {suggestions.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            className="j10-suggest-pill"
+                            onClick={() => {
+                              update({ ...draft, skills: [...draft.skills, s.name] });
+                              toast.success(`Added ${s.name}`);
+                            }}
+                          >
+                            + {s.name}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
               </section>
 
               {/* Headline / Location / Summary Card */}
@@ -663,7 +697,114 @@ export function ProfileEditor({ accountEmail }: { accountEmail?: string } = {}) 
                 </Field>
               </section>
 
-              <ProfileSections draft={draft} onChange={update} />
+              {editingSections ? (
+                <ProfileSections draft={draft} onChange={update} />
+              ) : (
+                <>
+                  {/* Compact J10 Work Experience Summary */}
+                  <section className="j10-card">
+                    <div className="j10-card-head">
+                      <h2>Work experience</h2>
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => setEditingSections(true)}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                    {draft.experience.length === 0 ? (
+                      <p className="j10-card-sub" style={{ margin: 0 }}>
+                        No work experience added yet.
+                      </p>
+                    ) : (
+                      <div className="j10-summary-list">
+                        {draft.experience.map((role, idx) => (
+                          <div className="j10-exp-row" key={`${role.title}-${idx}`}>
+                            <span className="j10-exp-monogram" aria-hidden="true">
+                              {(role.company || role.title).slice(0, 2).toUpperCase()}
+                            </span>
+                            <div className="j10-exp-copy">
+                              <strong>{role.title}</strong>
+                              <span>
+                                {[role.company, role.start_date ? `${role.start_date.slice(0, 7)} – ${role.is_current ? "Present" : (role.end_date ?? "").slice(0, 7) || "—"}` : null]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                              {role.description && (
+                                <small>{role.description.split("\n")[0]}</small>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Compact J10 Education Summary */}
+                  <section className="j10-card">
+                    <div className="j10-card-head">
+                      <h2>Education</h2>
+                      <button
+                        type="button"
+                        className="button button-secondary"
+                        onClick={() => setEditingSections(true)}
+                      >
+                        Edit
+                      </button>
+                    </div>
+                    {draft.education.length === 0 ? (
+                      <p className="j10-card-sub" style={{ margin: 0 }}>
+                        No education entries added yet.
+                      </p>
+                    ) : (
+                      <div className="j10-summary-list">
+                        {draft.education.map((edu, idx) => (
+                          <div className="j10-edu-row" key={`${edu.institution}-${idx}`}>
+                            <strong>
+                              {[edu.degree, edu.field].filter(Boolean).join(", ") || edu.institution}
+                            </strong>
+                            <small>
+                              {[edu.institution, edu.start_year && edu.end_year ? `${edu.start_year} – ${edu.end_year}` : edu.end_year ?? edu.start_year]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </small>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {(draft.certifications.length > 0 || draft.projects.length > 0) && (
+                    <section className="j10-card">
+                      <div className="j10-card-head">
+                        <h2>Certifications &amp; projects</h2>
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          onClick={() => setEditingSections(true)}
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      <div className="j10-summary-list">
+                        {draft.certifications.map((c, idx) => (
+                          <div className="j10-edu-row" key={`cert-${idx}`}>
+                            <strong>{c.name}</strong>
+                            <small>{[c.issuer, c.year].filter(Boolean).join(" · ") || "Certification"}</small>
+                          </div>
+                        ))}
+                        {draft.projects.map((p, idx) => (
+                          <div className="j10-edu-row" key={`proj-${idx}`}>
+                            <strong>{p.name}</strong>
+                            {p.description && <small>{p.description}</small>}
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                </>
+              )}
 
               <section className="j10-card">
                 <label className="p2-check">

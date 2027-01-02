@@ -46,7 +46,6 @@ const content = {
     nav: [
       { label: "Find matches", icon: Search, to: "/seeker/find-matches" },
       { label: "Jobs for you", icon: BriefcaseBusiness, to: "/seeker/matches" },
-      { label: "Search jobs", icon: Search, to: "/seeker/matches" },
       { label: "Applications", icon: FileText, to: "/seeker/applications" },
       { label: "Saved jobs", icon: Bookmark, to: "/seeker/saved" },
       { label: "Notifications", icon: Bell, to: "/seeker/notifications" },
@@ -85,7 +84,7 @@ const content = {
       { label: "Recommended candidates", icon: UserCheck, to: "/employer/jobs" },
       { label: "Applicants", icon: UsersRound, to: "/employer/applicants" },
       { label: "Interviews", icon: CalendarDays, to: "/employer/interviews" },
-      { label: "Messages", icon: MessageSquare },
+      { label: "Messages", icon: MessageSquare, to: "/employer/messages" },
       { label: "Company profile", icon: Building2, to: "/employer/company" },
     ],
     cards: [
