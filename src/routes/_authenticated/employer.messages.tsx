@@ -47,32 +47,29 @@ function Screen() {
   );
 }
 
-function firstNameOf(label: string): string {
-  return label.trim().split(/\s+/)[0] || "there";
-}
-
-function monogramOf(label: string): string {
-  return (
-    label
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0]?.toUpperCase() ?? "")
-      .join("") || "CA"
-  );
-}
-
 function EmployerMessagesView() {
   const { data: pipeline } = useSuspenseQuery(employerPipelineOptions(null));
-  const threads = pipeline.applicants;
-  const [selectedId, setSelectedId] = useState<string | null>(
-    threads[0]?.application_id ?? null,
+  const jobTitleById = useMemo(
+    () => new Map(pipeline.jobs.map((j) => [j.id, j.title])),
+    [pipeline.jobs],
   );
+  const threads = useMemo(
+    () =>
+      pipeline.applicants.map((a, idx) => ({
+        ...a,
+        displayName: a.headline?.trim() ? `${a.headline}` : `Candidate #${idx + 1}`,
+        shortLabel: `C${idx + 1}`,
+        jobTitle: jobTitleById.get(a.job_id) ?? "Vacancy",
+      })),
+    [jobTitleById, pipeline.applicants],
+  );
+
+  const [selectedId, setSelectedId] = useState<string | null>(threads[0]?.id ?? null);
   const [draft, setDraft] = useState("");
   const qc = useQueryClient();
 
   const activeThread = useMemo(
-    () => threads.find((t) => t.application_id === selectedId) ?? threads[0] ?? null,
+    () => threads.find((t) => t.id === selectedId) ?? threads[0] ?? null,
     [selectedId, threads],
   );
 
@@ -80,10 +77,9 @@ function EmployerMessagesView() {
   const sendMsgFn = useServerFn(sendApplicationMessage);
 
   const messagesQuery = useQuery({
-    queryKey: ["messages", activeThread?.application_id ?? null],
-    enabled: Boolean(activeThread?.application_id),
-    queryFn: () =>
-      loadMsgsFn({ data: { applicationId: activeThread!.application_id } }),
+    queryKey: ["messages", activeThread?.id ?? null],
+    enabled: Boolean(activeThread?.id),
+    queryFn: () => loadMsgsFn({ data: { applicationId: activeThread!.id } }),
   });
 
   const sendMutation = useMutation({
@@ -91,7 +87,7 @@ function EmployerMessagesView() {
     onSuccess: async () => {
       setDraft("");
       await qc.invalidateQueries({
-        queryKey: ["messages", activeThread?.application_id ?? null],
+        queryKey: ["messages", activeThread?.id ?? null],
       });
       toast.success("Message sent");
     },
@@ -104,19 +100,18 @@ function EmployerMessagesView() {
 
   function applyTemplate(kind: "interview" | "documents" | "closing") {
     if (!activeThread) return;
-    const name = firstNameOf(activeThread.label);
-    const role = activeThread.job_title;
+    const role = activeThread.jobTitle;
     if (kind === "interview") {
       setDraft(
-        `Hi ${name}, thanks for applying for the ${role} role. We would like to invite you to an interview. I will send the details shortly.`,
+        `Hi there, thanks for applying for the ${role} role. We would like to invite you to an interview. I will send the details shortly.`,
       );
     } else if (kind === "documents") {
       setDraft(
-        `Hi ${name}, thanks for your application for ${role}. Could you please share any supporting certifications or portfolio samples ahead of our next review step?`,
+        `Hi there, thanks for your application for ${role}. Could you please share any supporting certifications or portfolio samples ahead of our next review step?`,
       );
     } else {
       setDraft(
-        `Hi ${name}, thank you for taking the time to apply for the ${role} role. After careful review, we will not be moving forward with your application on this occasion. We wish you all the best in your search.`,
+        `Hi there, thank you for taking the time to apply for the ${role} role. After careful review, we will not be moving forward with your application on this occasion. We wish you all the best in your search.`,
       );
     }
   }
@@ -147,25 +142,25 @@ function EmployerMessagesView() {
         <div className="e09-shell">
           <aside className="e09-threads" aria-label="Candidate conversations">
             {threads.map((thread) => {
-              const isSelected = activeThread?.application_id === thread.application_id;
+              const isSelected = activeThread?.id === thread.id;
               return (
                 <button
-                  key={thread.application_id}
+                  key={thread.id}
                   type="button"
                   aria-pressed={isSelected}
                   className={`e09-thread-btn${isSelected ? " is-selected" : ""}`}
                   onClick={() => {
-                    setSelectedId(thread.application_id);
+                    setSelectedId(thread.id);
                     setDraft("");
                   }}
                 >
                   <span className="e09-monogram" aria-hidden="true">
-                    {monogramOf(thread.label)}
+                    {thread.shortLabel}
                   </span>
                   <div className="e09-thread-copy">
-                    <strong>{thread.label}</strong>
+                    <strong>{thread.displayName}</strong>
                     <small>
-                      {thread.job_title} · {thread.status}
+                      {thread.jobTitle} · {thread.status}
                     </small>
                   </div>
                 </button>
@@ -178,10 +173,11 @@ function EmployerMessagesView() {
               <>
                 <header className="e09-convo-head">
                   <div>
-                    <h2>{activeThread.label}</h2>
+                    <h2>{activeThread.displayName}</h2>
                     <small>
-                      {activeThread.job_title} ·{" "}
-                      <span style={{ textTransform: "capitalize" }}>{activeThread.status}</span>
+                      {activeThread.jobTitle} ·{" "}
+                      <span style={{ textTransform: "capitalize" }}>{activeThread.status}</span> ·{" "}
+                      {Math.round(activeThread.score)}% match
                     </small>
                   </div>
                   <div className="p2-actions">
@@ -203,8 +199,8 @@ function EmployerMessagesView() {
                     <p className="a04-muted">Loading conversation…</p>
                   ) : !messagesQuery.data || messagesQuery.data.messages.length === 0 ? (
                     <p className="e09-empty-msg">
-                      No messages yet with {activeThread.label}. Pick a template below or write a
-                      message to start the conversation.
+                      No messages yet with {activeThread.displayName}. Pick a template below or
+                      write a message to start the conversation.
                     </p>
                   ) : (
                     messagesQuery.data.messages.map((msg) => (
@@ -216,7 +212,7 @@ function EmployerMessagesView() {
                           {msg.body}
                         </div>
                         <small>
-                          {msg.is_mine ? "You" : firstNameOf(activeThread.label)} ·{" "}
+                          {msg.is_mine ? "You" : "Candidate"} ·{" "}
                           {new Date(msg.created_at).toLocaleString("en-NG", {
                             dateStyle: "short",
                             timeStyle: "short",
@@ -263,7 +259,7 @@ function EmployerMessagesView() {
                         e.preventDefault();
                         sendMutation.mutate({
                           data: {
-                            applicationId: activeThread.application_id,
+                            applicationId: activeThread.id,
                             body: draft,
                           },
                         });
@@ -279,7 +275,7 @@ function EmployerMessagesView() {
                       onClick={() =>
                         sendMutation.mutate({
                           data: {
-                            applicationId: activeThread.application_id,
+                            applicationId: activeThread.id,
                             body: draft,
                           },
                         })
